@@ -10,6 +10,8 @@ const bersih=s=>((s||"").match(/[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/)||[""])[0];
 const aktif=()=>{const m=location.hash.match(/^#aktivasi-(.+)/);if(m){const k=bersih(m[1]);history.replaceState(null,"",location.pathname);if(k)try{localStorage.setItem(PERANGKAT,k)}catch(e){}}
  $("#kotak").hidden=!!baca(PERANGKAT);$("#kode").required=!baca(PERANGKAT)};
 aktif();addEventListener("hashchange",()=>{if($("#masuk"))aktif()});
+// Nomor versi di alamat memaksa browser mengambil berkas terbaru. Diambil dari alamat berkas ini sendiri.
+const VER=new URL(document.currentScript.src).search;
 // ---------- enkripsi ----------
 let kL=null;
 const turun=async(induk,info)=>crypto.subtle.deriveBits({name:"HKDF",hash:"SHA-512",salt:un(SANDI.g),info:te.encode(info)},induk,256);
@@ -30,10 +32,10 @@ $("#fm").addEventListener("submit",async e=>{e.preventDefault();const p=$("#pesa
    p.textContent="Email, kata sandi, atau kode aktivasi salah.";if(lama&&gagal>2){$("#kotak").hidden=false;$("#ganti").hidden=false}b.disabled=false;return}
   if(!lama)try{localStorage.setItem(PERANGKAT,kode)}catch(e){}
   $("#pass").value="";kL=await aes(induk,"lokal");
-  const awal=JSON.parse(await lepas(await aes(induk,"data"),await(await fetch("data.enc")).text()));let data=null;const s=baca(TOKO);if(s)try{data=JSON.parse(await buka(s))}catch(e){}
-  self.KUNCI={data,awal,simpan,tutup,buka};$("#masuk").remove();$("#isi").hidden=false;document.body.style.padding="";await muat("menu.js");await muat("app.js");
+  const awal=JSON.parse(await lepas(await aes(induk,"data"),await(await fetch("data.enc"+VER,{cache:"no-cache"})).text()));let data=null;const s=baca(TOKO);if(s)try{data=JSON.parse(await buka(s))}catch(e){}
+  self.KUNCI={data,awal,simpan,tutup,buka};$("#masuk").remove();$("#isi").hidden=false;document.body.style.padding="";await muat("menu.js"+VER);await muat("app.js"+VER);
   let w;const ulang=()=>{clearTimeout(w);w=setTimeout(()=>location.reload(),6e5)};for(const x of["pointerdown","keydown","scroll"])addEventListener(x,ulang,{passive:true});ulang();
  }catch(x){p.className="R";p.textContent="Tidak bisa masuk. Periksa internet, muat ulang halaman, lalu coba lagi.";b.disabled=false}});
 $("#ganti").addEventListener("click",()=>{try{localStorage.removeItem(PERANGKAT)}catch(e){}location.reload()});
-if("serviceWorker"in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker"in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});
 }
