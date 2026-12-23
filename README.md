@@ -1,4 +1,4 @@
-# Dashboard Kaprodi SI
+# Dashboard Prodi SI UTama
 
 Aplikasi PWA untuk pengelola Prodi Sistem Informasi. Perlu login.
 
