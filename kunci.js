@@ -58,6 +58,7 @@ $("#fm").addEventListener("submit",async e=>{e.preventDefault();const p=$("#pesa
   $("#masuk").remove();$("#isi").hidden=false;document.body.style.padding="";await muat("menu.js"+VER);await muat("app.js"+VER);
   let w;const ulang=()=>{clearTimeout(w);w=setTimeout(()=>location.reload(),6e5)};for(const x of["pointerdown","keydown","scroll"])addEventListener(x,ulang,{passive:true});ulang();
  }catch(x){p.className="R";p.textContent="Tidak bisa masuk. Periksa internet, muat ulang halaman, lalu coba lagi.";b.disabled=false}});
+$("#bHukum").addEventListener("click",()=>$("#hukum").showModal());$("#hkTutup").addEventListener("click",()=>$("#hukum").close());
 $("#ganti").addEventListener("click",()=>{hx($("#user").value.trim().toLowerCase()).then(i=>{try{localStorage.removeItem(PERANGKAT+"-"+i.slice(0,12))}catch(e){}location.reload()})});
 if("serviceWorker"in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});
 }
