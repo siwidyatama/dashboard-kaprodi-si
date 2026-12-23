@@ -26,7 +26,9 @@ const tutup=t=>bungkus(kL,t),buka=s=>lepas(kL,s);
 let antre=Promise.resolve(),toko=TOKO;
 const simpan=d=>{const t=d&&JSON.stringify(d);return antre=antre.catch(()=>{}).then(async()=>{if(t)localStorage.setItem(toko,await tutup(t));else localStorage.removeItem(toko)})};
 // Server hanya mengenal sidik email, token, dan amplop terenkripsi. Kata sandi tidak pernah dikirim.
-const panggil=async(o,tahan)=>JSON.parse(await(await fetch(SANDI.s,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o),credentials:"omit",referrerPolicy:"no-referrer",keepalive:!!tahan})).text());
+// Tanda acak perangkat ini. Server hanya menerima satu perangkat untuk tiap akun, kecuali ADMIN.
+const tandaP=()=>{let v=baca("kaprodi-si-alat");if(!v){v=b64(crypto.getRandomValues(new Uint8Array(32)));taruh("kaprodi-si-alat",v)}return v};
+const panggil=async(o,tahan)=>JSON.parse(await(await fetch(SANDI.s,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...o,d:tandaP()}),credentials:"omit",referrerPolicy:"no-referrer",keepalive:!!tahan})).text());
 const indukK=async(email,sandi,kode)=>{const m=await hashwasm.argon2id({password:te.encode([email,sandi,kode].join("\0")),salt:un(SANDI.g),parallelism:1,iterations:4,memorySize:65536,hashLength:64,outputType:"binary"}),k=await crypto.subtle.importKey("raw",m,"HKDF",false,["deriveBits"]);m.fill(0);return k},token=async k=>b64(new Uint8Array(await turun(k,"masuk")));
 const muat=f=>new Promise((a,b)=>{const s=document.createElement("script");s.src=f;s.onload=a;s.onerror=b;document.body.append(s)});
 const ALAT=(()=>{const u=navigator.userAgent;return[/Edg\//.test(u)?"Edge":/Firefox/.test(u)?"Firefox":/Chrome/.test(u)?"Chrome":/Safari/.test(u)?"Safari":"Browser",/Android/.test(u)?"Android":/iPhone|iPad/.test(u)?"iPhone":/Mac/.test(u)?"Mac":/Windows/.test(u)?"Windows":"Linux"].join(" di ")})();
@@ -38,6 +40,7 @@ $("#fm").addEventListener("submit",async e=>{e.preventDefault();const p=$("#pesa
   if(!beda){kelola=JSON.parse(await lepas(await aes(induk,"data"),await(await fetch("kelola.enc"+VER,{cache:"no-cache"})).text()));kunci=kelola.kf;tok=kelola.tok;U={id:"admin",email,nama:"Dr. R.A.E. Virgana Targa Sapanji",role:"ADMIN"}}
   else{tok=await token(induk);const r=SANDI.s?await panggil({a:"masuk",id,t:tok,alat:ALAT}):{};
    if(r.env1){const uk=await imp(un(JSON.parse(await lepas(await aes(induk,"bungkus"),r.env1)).uk)),P=JSON.parse(await lepas(uk,r.env2));kunci=P.k;berkas=P.berkas;kirim=P.kirim||null;U={id,email,nama:P.nama,role:P.role,wali:P.wali};beda=0;const aw=TOKO+"-"+id.slice(0,12);toko=aw+"-"+(await hx(berkas)).slice(0,6);try{for(const k of Object.keys(localStorage))if(k.startsWith(aw)&&!k.startsWith(toko))localStorage.removeItem(k)}catch(e){}}
+   else if(r.galat=="perangkat"){p.className="R";p.textContent="Akun ini sudah aktif di perangkat lain. Satu akun hanya berlaku untuk 1 perangkat. Minta ADMIN mengizinkan perangkat baru.";b.disabled=false;return}
    else if(r.galat&&r.galat!="salah")throw 0}
   if(beda){gagal++;if(!baca(kE)||gagal>2){$("#kotak").hidden=false;$("#ganti").hidden=!baca(kE)}for(let i=Math.min(60,2**gagal);i;i--){p.className="R";p.textContent=`Email, kata sandi, atau kode aktivasi salah. Coba lagi dalam ${i} detik.`;await new Promise(r=>setTimeout(r,1000))}
    p.textContent="Email, kata sandi, atau kode aktivasi salah."+(baca(kE)?"":" Di perangkat baru, buka dulu tautan aktivasi Anda.");b.disabled=false;return}
