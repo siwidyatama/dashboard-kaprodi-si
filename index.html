@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <title>Dashboard Kaprodi SI</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'wasm-unsafe-eval';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data:;connect-src 'self';manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'wasm-unsafe-eval';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data:;connect-src 'self' https://script.google.com https://script.googleusercontent.com;manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
 <meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b4a86"><meta name="robots" content="noindex,nofollow,noarchive">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -43,6 +43,8 @@ dialog{border:0;border-radius:20px;background:var(--bg);color:var(--ink);width:m
 #masuk img[src*="01."],#masuk img[src*="12."]{object-position:50% 0}#masuk img[src*="04."],#masuk img[src*="08."],#masuk img[src*="10."]{object-position:50% 15%}
 #masuk form{grid-area:1/4/4/5;background:var(--bg);color:var(--ink);border-radius:6px;padding:28px;display:grid;gap:14px;align-content:center}#masuk h1{font-size:32px;line-height:1.08}
 @media(max-width:900px){#masuk{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:minmax(23vw,auto)}#masuk img{aspect-ratio:3/2;height:auto;min-height:0}#masuk form{grid-area:auto/1/auto/3;order:1;padding:24px 20px}#masuk img:nth-of-type(n+5){order:2}#masuk img:last-of-type{grid-column:1/3}}
+.two{align-items:start}.daf{max-height:420px;overflow:auto}
+.ck{display:flex;gap:12px;align-items:center;padding:8px 4px;min-height:48px;border-top:1px solid var(--line)}.ck input{width:22px;height:22px;flex:none}.ck small{display:block;color:var(--mut);font-size:14px}
 #pesan{min-height:24px;font-weight:600}[hidden]{display:none!important}
 </style></head><body style="padding:0"><div id="masuk"><form id="fm"><h1>Dashboard Kaprodi SI</h1><p class="mut">Khusus pengelola Prodi Sistem Informasi.</p>
 <label class="fld">Email<input id="user" type="email" autocomplete="username" required></label><label class="fld">Kata sandi<input id="pass" type="password" autocomplete="current-password" required></label>

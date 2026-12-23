@@ -16,7 +16,7 @@ const rapikan=d=>{d.log=Array.isArray(d.log)?d.log:[];const c=(a,j)=>{if(!d.log.
  if(/@\d+(gmail|yahoo)\./i.test(a.em)){a.em="";c(a,"em")}
  if(a.wl&&(/\d{5}/.test(a.wl)||/^pti$/i.test(a.wl))){a.wl="";c(a,"wl")}
  for(const k of["ay","ib"])if(ALM.test(a[k]||"")){a[k]=a[k].replace(ALM," ").trim();if(!a[k+"m"]){a[k+"m"]=1;c(a,k=="ay"?"almA":"almI")}}}return d};
-D=SEC.data;{const A=SEC.awal;if(!D||D.awal!=A.awal){const m=new Map((D?D.mhs:[]).map(a=>[a.n,a]));A.mhs=A.mhs.map(a=>m.has(a.n)?gabung(m.get(a.n),a):a);D=A}SEC.id=A.awal;SEC.data=SEC.awal=null}
+D=SEC.data;{const A=SEC.awal;if(!D||D.awal!=A.awal){const m=new Map((D?D.mhs:[]).map(a=>[a.n,a]));A.mhs=A.mhs.map(a=>m.has(a.n)?gabung(m.get(a.n),a):a);if(D)for(const k of["kirim","grup","riwayat"])A[k]=D[k];D=A}SEC.id=A.awal;SEC.data=SEC.awal=null}
 if(D)rapikan(D);
 if(!D){D=buat();contoh=true}
 const isNon=a=>a.st!="Aktif";
@@ -45,7 +45,7 @@ const URUT=["Mahasiswa","Kelas dan nilai","OBE","Dosen","Tugas akhir","Yudisium 
 const ikonMenu=()=>`<div class="tiles">${URUT.map(k=>`<button class="tile" data-k="${k}" style="background:${G[k][1]}"><span class="tt">${ic(G[k][0])}<strong>${MENU.filter(m=>m.g==k).length}</strong></span><span><b>${k}</b>${ISI[k]}</span></button>`).join("")}</div>`;
 const ISI={"Mahasiswa":"Status, KRS, IPK, kontak","Kelas dan nilai":"Peserta, jadwal, nilai","OBE":"CPL, RPS, kurikulum","Dosen":"Kehadiran, beban, EDOM","Tugas akhir":"Proposal, bimbingan, sidang","Yudisium dan wisuda":"Syarat, SK, peserta","Komunikasi":"Pengumuman, surat, kalender","Kemahasiswaan":"Prestasi, SKPI","Kuesioner":"Hasil dan pertanyaan","Semester pendek":"Kelas dan peserta","Pengaturan":"Jadwal KRS, periode","Kampus Berdampak":"Peserta dan nilai"};
 const V={
-beranda(){const t=[["#prioritas-non","alert","#b3182b","Tidak aktif",cnt(isNon),"Perlu ditanya sebabnya"],["#prioritas-ipk275","alert","#a34a00","IPK di bawah 2,75",cnt(FIL.ipk275[1]),"Termasuk di bawah 2,00"],["#prioritas-e","edit","#a02567","Punya nilai E",cnt(FIL.e[1]),"Harus mengulang"],["#prioritas-d","edit","#5b3a9e","Punya nilai D",cnt(FIL.d[1]),"Perlu perbaikan"],["#mahasiswa","users","#0b4a86","Semua mahasiswa",D.mhs.length,cnt(a=>!isNon(a))+" aktif"],["#kontak","phone","#14693b","Kontak",cnt(a=>a.hp),"punya nomor HP"],["#obe","target","#00697a","OBE","","Status CPL dan langkahnya"],["#menu","tree","#44566b","Semua menu",MENU.length,"Tersusun dari yang terpenting"]];
+beranda(){const t=[["#prioritas-non","alert","#b3182b","Tidak aktif",cnt(isNon),"Perlu ditanya sebabnya"],["#prioritas-ipk275","alert","#a34a00","IPK di bawah 2,75",cnt(FIL.ipk275[1]),"Termasuk di bawah 2,00"],["#prioritas-e","edit","#a02567","Punya nilai E",cnt(FIL.e[1]),"Harus mengulang"],["#prioritas-d","edit","#5b3a9e","Punya nilai D",cnt(FIL.d[1]),"Perlu perbaikan"],["#mahasiswa","users","#0b4a86","Semua mahasiswa",D.mhs.length,cnt(a=>!isNon(a))+" aktif"],["#kirim","chat","#00697a","Kirim pesan","","Email dan WhatsApp"],["#kontak","phone","#14693b","Kontak",cnt(a=>a.hp),"punya nomor HP"],["#obe","target","#2b6b2f","OBE","","Status CPL dan langkahnya"],["#menu","tree","#44566b","Semua menu",MENU.length,"Tersusun dari yang terpenting"]];
  return`<h2>Apa yang perlu diurus?</h2><div class="tiles">${t.map(x=>`<a class="tile" style="background:${x[2]}" href="${x[0]}"><span class="tt">${ic(x[1])}<strong>${x[4]}</strong></span><span><b>${x[3]}</b>${x[5]}</span></a>`).join("")}</div>
  <h2>Menu SIAKAD</h2><p class="mut">Tersusun dari yang paling sering dibutuhkan. Login dulu di SIAKAD sebagai Kaprodi.</p>${ikonMenu()}<div class="row" style="margin-top:12px"><button class="btn p" data-m="p">Lihat susunan pohon</button><button class="btn" data-m="r">Untuk dosen dan mahasiswa</button></div><a class="btn" href="#cek" style="width:100%;margin-top:12px;min-height:60px;justify-content:space-between;font-size:17px"><span>Cek data yang salah atau kosong</span><span class="R">${totalCek()} mahasiswa</span></a><h2>Aktif dan tidak aktif per angkatan</h2>${angkatan()}<h2>Paling mendesak</h2><p class="mut">Skor tertinggi dari status, IPK, nilai D dan E, serta lama studi.</p>${daftar5()}`},
 prioritas(){const l=urut(D.mhs.filter(a=>FIL[fP][1](a)&&(!fA||a.ang==fA)));return`<h2>Mahasiswa prioritas</h2><p class="mut">${l.length} mahasiswa. Sentuh nama untuk menghubungi.</p><div class="row" style="margin-top:12px">${Object.entries(FIL).map(([k,f])=>`<button class="chip" data-f="${k}" aria-pressed="${k==fP}">${f[0]} (${cnt(f[1])})</button>`).join("")}</div><p style="margin-top:10px;max-width:260px">${pilAng()}</p>${daftar(l)}
@@ -76,24 +76,24 @@ const pilAng=()=>`<select id="ang" aria-label="Angkatan"><option value="">Semua 
 const grup=(k,l)=>{const x=l.filter(isNon).length;return`<button class="g" data-v="${esc(k)}" style="${gB!="ang"?"grid-template-columns:minmax(0,1fr) 34% 104px":""}"><span>${esc(k)}</span><span class="bar"><i style="width:${(l.length-x)/l.length*100}%"></i><i style="width:${x/l.length*100}%"></i></span><small>${l.length-x} aktif, ${x} tidak</small></button>`};
 const angkatan=()=>{const o=gB;gB="ang";const h=[...new Set(D.mhs.map(a=>a.ang))].sort().reverse().map(y=>grup(y,D.mhs.filter(a=>a.ang==y))).join("");gB=o;return h};
 const daftar5=()=>`<div class="list">${urut(D.mhs).slice(0,5).map(kartu).join("")}</div><p style="margin-top:12px"><a class="btn" href="#prioritas-semua">Lihat semua prioritas</a></p>`;
-const NAV=[["beranda","home","Beranda"],["prioritas","alert","Prioritas"],["mahasiswa","users","Mahasiswa"],["kontak","phone","Kontak"],["obe","target","OBE"],["menu","tree","Menu"]];
+const NAV=[["beranda","home","Beranda"],["prioritas","alert","Prioritas"],["mahasiswa","users","Mahasiswa"],["kirim","chat","Kirim"],["obe","target","OBE"],["menu","tree","Menu"]];
 let kini="beranda";
 const gambar=()=>{const q=$("#cari").value.trim().toLowerCase();
  $("#sub").textContent=contoh?"Menampilkan data contoh":`${D.mhs.length} mahasiswa, periode ${D.periode}, data ${D.tgl}`;
  $("#notice").innerHTML=`<div class="w row"><span>${contoh?"<b>Ini data contoh.</b> Tekan Masukkan data, lalu pilih berkas .kaprodi.":"Data terenkripsi. Perubahan tersimpan di perangkat ini."}</span><span class="row"><button class="btn p" data-a="buka">Masukkan data</button>${contoh?"":`<button class="btn" data-a="cadang">Simpan cadangan</button><button class="btn" data-a="hapus">Buang perubahan</button>`}<button class="btn" data-a="kunci">Keluar</button></span></div>`;
- $("#nav").innerHTML=NAV.map(n=>`<a href="#${n[0]}" ${n[0]==kini?'aria-current="page"':""}>${ic(n[1])}${n[2]}</a>`).join("");
+ $("#nav").innerHTML=NAV.map(n=>`<a href="#${n[0]}" ${(n[0]==kini||n[0]=="kirim"&&kini=="kontak")?'aria-current="page"':""}>${ic(n[1])}${n[2]}</a>`).join("");
  if(q){const w=q.split(/\s+/),ok=t=>w.every(x=>t.toLowerCase().includes(x));const a=D.mhs.filter(a=>ok(a.nama+" "+a.n+" "+a.wali+" "+a.ang+" "+a.st+" "+a.mk.join(" "))),m=MENU.filter(m=>ok(m.n+" "+m.g+" "+m.d+" "+m.k));$("#app").innerHTML=`<h2>Menu (${m.length})</h2>${m.slice(0,12).map(menuRow).join("")||'<p class="mut">Tidak ada menu yang cocok.</p>'}<h2>Mahasiswa (${a.length})</h2>${daftar(a)}`}
  else $("#app").innerHTML=V[kini]()};
 const rute=()=>{const [v,f]=location.hash.slice(1).split("-");kini=V[v]?v:"beranda";if(f&&FIL[f])fP=f;gV="";batas=40;$("#cari").value="";gambar();scrollTo(0,0)};
 let tT;const toast=t=>{$("#toast").textContent=t;clearTimeout(tT);tT=setTimeout(()=>$("#toast").textContent="",4500)};
-const salin=async t=>{try{await navigator.clipboard.writeText(t);toast("Pesan sudah disalin")}catch(e){toast("Tidak bisa menyalin otomatis")}};
+const salin=async(t,p="Pesan sudah disalin")=>{try{await navigator.clipboard.writeText(t);toast(p)}catch(e){toast("Tidak bisa menyalin otomatis")}};
 // ---------- detail ----------
 const pesan=a=>{const r=[];if(a.st=="Non Aktif")r.push("status semester Anda masih tidak aktif");if(a.ipk&&a.ipk<2.75)r.push("IPK Anda saat ini "+fI(a.ipk));const u=[...a.e.map(x=>x[0]),...a.d.map(x=>x[0])];if(u.length)r.push("ada mata kuliah yang perlu diperbaiki: "+u.slice(0,5).join(", "));
  return`Halo ${a.nama}, kami dari Prodi Sistem Informasi Universitas Widyatama ingin menanyakan kabar dan perkuliahan Anda.${r.length?" Menurut catatan kami, "+r.join("; ")+".":""} Jika ada kendala, silakan ceritakan agar kami bisa membantu mencari jalan keluarnya. Terima kasih.`};
 const wa=(h,t)=>`https://wa.me/${h.replace(/\D/g,"")}?text=${encodeURIComponent(t)}`;
 const buka=n=>{const a=D.mhs.find(x=>x.n==n);if(!a)return;const k=skor(a);const inp=(id,l)=>`<label class="fld">${l}<input id="f-${id}" value="${esc(a[id])}"></label>`;
  $("#dlg").innerHTML=`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="margin:0">${esc(a.nama)}</h2><button class="btn" data-a="tutup">Tutup</button></div><p class="mut">${esc(a.n)}, angkatan ${esc(a.ang)}, ${esc(a.kls)}</p><p class="tags" style="margin-top:6px">${k.r.map(x=>`<span class="${x[1]}">${esc(x[0])}</span>`).join("")}</p>
- <div class="row" style="margin-top:12px">${a.hp?`${rumah(a.hp)?"":`<a class="btn wa" href="${wa(a.hp,pesan(a))}" target="_blank" rel="noopener">WhatsApp</a>`}<a class="btn" href="tel:${esc(a.hp)}">${esc(a.hp)}</a>`:'<span class="R">Nomor HP belum ada</span>'}<button class="btn" data-a="salin" data-x="${esc(a.n)}">Salin pesan</button></div>${[a.ek,a.em].filter(Boolean).map(m=>`<p><a href="mailto:${esc(m)}">${esc(m)}</a></p>`).join("")}
+ <div class="row" style="margin-top:12px">${a.hp?`${rumah(a.hp)?"":`<a class="btn wa" href="${wa(a.hp,pesan(a))}" target="_blank" rel="noopener">WhatsApp</a>`}<a class="btn" href="tel:${esc(a.hp)}">${esc(a.hp)}</a>`:'<span class="R">Nomor HP belum ada</span>'}<button class="btn" data-a="salin" data-x="${esc(a.n)}">Salin pesan</button><button class="btn" data-a="kSatu" data-x="${esc(a.n)}">Tulis pesan</button></div>${[a.ek,a.em].filter(Boolean).map(m=>`<p><a href="mailto:${esc(m)}">${esc(m)}</a></p>`).join("")}
  <div class="box"><p><b>IPK ${fI(a.ipk)}</b> (hanya mata kuliah lulus: ${fI(a.ipl)}), ${a.lulus} SKS lulus, semester ${a.smt}</p><p>Status ${esc(a.st)}, KRS ${esc(a.krs||"belum diisi")}, ${a.sks} SKS semester ini</p><p>Dosen wali: ${esc(a.wali||"belum ada")}</p>${a.e.length?`<p class="R"><b>Nilai E:</b> ${a.e.map(x=>esc(x[0])).join(", ")}</p>`:""}${a.d.length?`<p class="K"><b>Nilai D:</b> ${a.d.map(x=>esc(x[0])+" ("+esc(x[1])+")").join(", ")}</p>`:""}${a.mk.length?`<p><b>Diambil sekarang:</b> ${a.mk.map(esc).join(", ")}</p>`:""}</div>
  <h3 style="margin-top:16px">Kontak darurat</h3>${a.aym||a.ibm?`<p class="mut">Menurut SIAKAD, ${[a.aym&&"ayah",a.ibm&&"ibu"].filter(Boolean).join(" dan ")} sudah meninggal.</p>`:""}<div class="two" style="margin-top:8px">${inp("ay","Nama ayah")}${inp("ayh","HP ayah")}${inp("ib","Nama ibu")}${inp("ibh","HP ibu")}${inp("wl","Nama wali atau kontak darurat")}${inp("wlh","HP wali atau kontak darurat")}${inp("hp","HP mahasiswa")}${inp("hubungi","Terakhir dihubungi")}</div><label class="fld" style="margin-top:10px">Catatan<textarea id="f-cat" rows="2">${esc(a.cat)}</textarea></label>
  <div class="row" style="margin-top:12px"><button class="btn p" data-a="simpan" data-x="${esc(a.n)}">Simpan</button><button class="btn" data-a="hariini">Dihubungi hari ini</button></div>
@@ -102,7 +102,7 @@ const buka=n=>{const a=D.mhs.find(x=>x.n==n);if(!a)return;const k=skor(a);const 
 const tel=s=>{let x=String(s||"").replace(/\D/g,"");if(x[0]=="0")x="62"+x.slice(1);else if(x[0]=="8")x="62"+x;return x.length>8&&x.length<16?"+"+x:""};
 const csvR=t=>{t=t.replace(/^\ufeff/,"");const h=t.split("\n")[0],s=[",",";","\t"].sort((a,b)=>h.split(b).length-h.split(a).length)[0],R=[[""]];let q=0;for(let i=0;i<t.length;i++){const c=t[i],r=R[R.length-1];if(q){if(c=='"'){if(t[i+1]=='"'){r[r.length-1]+=c;i++}else q=0}else r[r.length-1]+=c}else if(c=='"')q=1;else if(c==s)r.push("");else if(c=="\n")R.push([""]);else if(c!="\r")r[r.length-1]+=c}return R};
 const impor=async fs=>{let ps=[];for(const f of fs){try{let t=await f.text();if(/^\s*\{"kaprodi"/.test(t))t=await SEC.buka(t);
- if(/^\s*\{/.test(t)){const j=JSON.parse(t);if(!Array.isArray(j.mhs))throw 0;for(const a of j.mhs)for(const k of["d","e","mk"])a[k]=Array.isArray(a[k])?a[k]:[];const m=new Map(contoh?[]:D.mhs.map(a=>[a.n,a]));j.mhs=j.mhs.map(a=>m.has(a.n)?gabung(m.get(a.n),a):a);D=rapikan(j);D.awal=SEC.id;contoh=false;ps.push(j.mhs.length+" mahasiswa dimuat");continue}
+ if(/^\s*\{/.test(t)){const j=JSON.parse(t);if(!Array.isArray(j.mhs))throw 0;for(const a of j.mhs)for(const k of["d","e","mk"])a[k]=Array.isArray(a[k])?a[k]:[];const m=new Map(contoh?[]:D.mhs.map(a=>[a.n,a]));j.mhs=j.mhs.map(a=>m.has(a.n)?gabung(m.get(a.n),a):a);if(!contoh)for(const k of["kirim","grup","riwayat"])j[k]=j[k]||D[k];D=rapikan(j);D.awal=SEC.id;contoh=false;ps.push(j.mhs.length+" mahasiswa dimuat");continue}
  if(contoh){D={v:1,tgl:new Date().toLocaleDateString("id-ID"),periode:"2026 Ganjil",mhs:[]}}
  const rows=/<table/i.test(t)?[...new DOMParser().parseFromString(t,"text/html").querySelectorAll("tr")].map(r=>[...r.cells].map(c=>c.textContent.replace(/\s+/g," ").trim())):csvR(t).map(r=>r.map(c=>c.trim()));
  let H=null,n=0,lewat=0;const lap=/<table/i.test(t);for(const r of rows){if(r.some(c=>/^(nim|npm)\b/i.test(c))&&r.length>2){H=r;continue}if(!H)continue;const g=re=>{const i=H.findIndex(h=>re.test(h));return i<0?"":r[i]||""};const nim=g(/^(nim|npm)/i).replace(/\s/g,"");if(!/^\d{5,}$/.test(nim))continue;let a=D.mhs.find(x=>x.n==nim);
@@ -117,8 +117,139 @@ const bCsv=l=>{const q=s=>'"'+String(s||"").replace(/"/g,'""')+'"';return"\ufeff
 const bVcf=l=>{const E=s=>String(s||"").replace(/\\/g,"\\\\").replace(/\n/g,"\\n").replace(/([,;])/g,"\\$1");return l.map(a=>["BEGIN:VCARD","VERSION:3.0",`FN:${E(a.nama)} (SI ${a.ang})`,`N:;${E(a.nama)} (SI ${a.ang});;;`,"ORG:Sistem Informasi Widyatama",a.hp&&"TEL;TYPE=CELL:"+a.hp,a.ek&&"EMAIL;TYPE=WORK:"+a.ek,a.em&&"EMAIL;TYPE=HOME:"+a.em,`CATEGORIES:SI ${a.ang},SI ${a.st}`,"NOTE:"+E(ket(a)),"END:VCARD"].filter(Boolean).join("\r\n")).join("\r\n")+"\r\n"};
 const unduh=async(n,t,m)=>{try{if(DL)await DL.save({filename:n,data:new Blob([t],{type:m})});else{const u=URL.createObjectURL(new Blob([t],{type:m})),a=document.createElement("a");a.href=u;a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9e3)}toast(n+" disiapkan")}catch(e){toast("Berkas tidak jadi disimpan")}};
 const hari=()=>new Date().toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"});
+// ---------- kirim pesan ----------
+// K menyimpan pilihan di layar. D.kirim = alamat dan kunci pengirim email. D.grup = tautan grup per angkatan. D.riwayat = catatan kiriman.
+const K={cara:"kel",st:"aktif",ang:new Set,kls:new Set,wali:"",kec:new Set,pil:new Set,cari:"",kanal:"email",ke:"kampus",su:"",isi:"",yakin:false,jalan:null,wa:null,atur:false};
+const TPL={
+ umum:["Pengumuman","Pengumuman Prodi Sistem Informasi","Halo {nama},\n\n[tulis pengumuman di sini]\n\nTerima kasih.\nProdi Sistem Informasi\nUniversitas Widyatama"],
+ krs:["Pengingat KRS","Pengingat pengisian KRS","Halo {nama},\n\nMohon segera mengisi KRS di SIAKAD, lalu minta persetujuan dosen wali Anda, {dosenwali}. Tanpa persetujuan, Anda belum tercatat aktif.\n\nJika ada kendala, silakan balas pesan ini.\n\nTerima kasih.\nProdi Sistem Informasi\nUniversitas Widyatama"],
+ non:["Menyapa yang tidak aktif","Kabar perkuliahan Anda","Halo {nama},\n\nMenurut catatan kami, status Anda semester ini belum aktif. Kami ingin tahu kabar Anda dan apakah ada kendala yang bisa kami bantu.\n\nSilakan balas pesan ini kapan saja. Kami siap membantu mencari jalan keluarnya.\n\nTerima kasih.\nProdi Sistem Informasi\nUniversitas Widyatama"],
+ wali:["Bertemu dosen wali","Undangan konsultasi dengan dosen wali","Halo {nama},\n\nAnda diundang berkonsultasi dengan dosen wali Anda, {dosenwali}.\n\nHari dan jam: [isi]\nTempat: [isi]\n\nTerima kasih.\nProdi Sistem Informasi\nUniversitas Widyatama"],
+ grup:["Undangan grup WhatsApp","Grup WhatsApp SI angkatan {angkatan}","Halo {nama},\n\nSilakan bergabung ke grup resmi Sistem Informasi angkatan {angkatan}:\n{grup}\n\nMohon tautan ini tidak dibagikan ke luar angkatan.\n\nTerima kasih.\nProdi Sistem Informasi\nUniversitas Widyatama"]};
+const namaRapi=s=>String(s||"").toLowerCase().replace(/(^|[\s.'-])(\p{L})/gu,(m,x,y)=>x+y.toUpperCase());
+const ISIAN={nama:a=>namaRapi(a.nama),nim:a=>a.n,angkatan:a=>a.ang,kelas:a=>a.kls,dosenwali:a=>a.wali||"dosen wali",status:a=>a.st,grup:a=>D.grup?.[a.ang]||""};
+const RE=/\{(nama|nim|angkatan|kelas|dosenwali|status|grup)\}/g,isikan=(t,a)=>t.replace(RE,(m,k)=>ISIAN[k](a));
+const pendek=k=>(k.match(/\(([^)]+)\)/)||[0,k||"Tanpa kelas"])[1];
+const saring=()=>D.mhs.filter(a=>(K.st=="semua"||isNon(a)==(K.st=="non"))&&(!K.ang.size||K.ang.has(a.ang))&&(!K.kls.size||K.kls.has(a.kls))&&(!K.wali||(a.wali||"-")==K.wali));
+const penerima=()=>K.cara=="kel"?saring().filter(a=>!K.kec.has(a.n)):D.mhs.filter(a=>K.pil.has(a.n));
+const mail=a=>[...new Set((K.ke=="kampus"?[a.ek||a.em]:K.ke=="pribadi"?[a.em||a.ek]:[a.ek,a.em]).filter(x=>/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(x)))];
+const bisaWa=a=>a.hp&&!rumah(a.hp);
+const centang=(a,on)=>`<label class="ck"><input type="checkbox" data-ck="${esc(a.n)}" ${on?"checked":""}><span><b>${esc(a.nama)}</b><small>${esc(a.n)}, ${esc(a.ang)}, ${esc(pendek(a.kls))}, ${esc(a.st)}${mail(a).length?"":", tanpa email"}${bisaWa(a)?"":", tanpa WhatsApp"}</small></span></label>`;
+const hasilCari=()=>{const w=K.cari.trim().toLowerCase().split(/\s+/).filter(Boolean),p=D.mhs.filter(a=>K.pil.has(a.n)),l=w.length?D.mhs.filter(a=>!K.pil.has(a.n)&&w.every(x=>(a.nama+" "+a.n+" "+a.ang).toLowerCase().includes(x))):[];return`${p.length?`<h3 style="margin-top:12px">Dipilih (${p.length})</h3>${p.map(a=>centang(a,1)).join("")}`:""}${w.length?`<h3 style="margin-top:12px">Hasil cari (${l.length})</h3>${l.slice(0,30).map(a=>centang(a,0)).join("")||'<p class="mut">Tidak ada nama yang cocok.</p>'}${l.length>30?'<p class="mut">Ketik lebih lengkap untuk mempersempit.</p>':""}`:""}`};
+const jumlah=()=>{const l=penerima(),e=l.filter(a=>mail(a).length).length,w=l.filter(bisaWa).length;return`<b style="font-size:22px">${l.length} mahasiswa</b><br>${e} punya email, ${w} punya WhatsApp`};
+// Alasan pesan belum boleh dikirim, atau kosong bila siap.
+const halang=l=>{if(!l.length)return"Pilih penerima dulu.";if(!K.isi.trim())return"Tulis isi pesan dulu.";if(K.kanal=="email"&&!K.su.trim())return"Tulis judul email dulu.";if(/\[(isi|tulis pengumuman di sini)\]/.test(K.su+K.isi))return"Lengkapi dulu bagian di dalam tanda kurung [ ].";if((K.su+K.isi).includes("{grup}")){const t=[...new Set(l.filter(a=>!D.grup?.[a.ang]).map(a=>a.ang))].sort();if(t.length)return"Tautan grup belum diisi untuk angkatan "+t.join(", ")+"."}return""};
+const contohPesan=()=>{const a=penerima()[0];return a&&K.isi?`<p class="mut">Contoh untuk ${esc(namaRapi(a.nama))}</p>${K.kanal=="email"?`<p><b>${esc(isikan(K.su,a))}</b></p>`:""}<p style="white-space:pre-wrap">${esc(isikan(K.isi,a))}</p>`:'<p class="mut">Contoh pesan muncul di sini.</p>'};
+const chip=(jenis,k,l,on)=>`<button class="chip" data-kj="${jenis}" data-kv="${esc(k)}" aria-pressed="${!!on}">${esc(l)}</button>`;
+const bagianEmail=l=>{const s=D.kirim?.url,j=K.jalan,ada=l.filter(a=>mail(a).length),al=ada.reduce((n,a)=>n+mail(a).length,0);
+ if(j)return`<div class="box" id="maju"><h3>${j.selesai?"Selesai":j.henti?"Berhenti":"Sedang mengirim…"}</h3><progress max="${j.semua.length}" value="${j.ok.length+j.gagal.length}" style="width:100%;height:18px"></progress><p>${j.ok.length} terkirim dari ${j.semua.length}${j.gagal.length?`, <b class="R">${j.gagal.length} gagal</b>`:""}</p>${j.henti?`<p class="R">${esc(j.henti)}</p>`:""}${j.gagal.length?`<p>Gagal: ${j.gagal.map(x=>esc(x.nama)).join(", ")}</p>`:""}<div class="row" style="margin-top:10px">${j.henti?'<button class="btn p" data-a="kLanjut">Lanjutkan yang belum</button>':""}${j.selesai||j.henti?'<button class="btn" data-a="kTutup">Tutup</button>':'<span class="mut">Jangan tutup halaman ini.</span>'}</div></div>`;
+ return`<div class="row" style="margin-top:12px">${[["kampus","Email kampus"],["pribadi","Email pribadi"],["dua","Keduanya"]].map(x=>chip("ke",x[0],x[1],K.ke==x[0])).join("")}</div>
+ ${s?`<div class="row" style="margin-top:14px"><button class="btn" data-a="kTes">Kirim contoh ke email prodi</button>${K.yakin?`<button class="btn p" data-a="kKirim">Ya, kirim ke ${ada.length} mahasiswa</button><button class="btn" data-a="kBatal">Batal</button>`:'<button class="btn p" data-a="kYakin">Kirim email</button>'}</div>${K.yakin?`<p class="K" style="margin-top:8px"><b>Periksa lagi. Email yang sudah terkirim tidak bisa ditarik.</b> ${al} alamat akan menerima.</p>`:""}`
+ :`<div class="box"><h3>Kirim otomatis belum disiapkan</h3><p>Siapkan sekali saja, sekitar 5 menit. Setelah itu tiap mahasiswa menerima email sendiri dengan namanya.</p><div class="row" style="margin-top:10px"><button class="btn p" data-a="kAtur">Siapkan sekarang</button></div><p style="margin-top:12px">Sementara itu, kirim lewat Gmail: salin alamat, buka Gmail, lalu tempel di kolom <b>Bcc</b>.</p><div class="row" style="margin-top:10px"><button class="btn" data-a="kBcc">Salin ${al} alamat</button><button class="btn" data-a="kGmail">Buka Gmail</button></div></div>`}
+ ${s?`<p style="margin-top:12px"><button class="btn" data-a="kAtur">Pengaturan email</button></p>`:""}${K.atur?aturEmail():""}`};
+const aturEmail=()=>`<div class="box" id="atur"><h3>Siapkan pengirim email</h3><ol><li>Tekan <b>Salin kode</b>.</li><li>Di Chrome yang login sebagai si@widyatama.ac.id, buka <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a>. Pastikan foto akun di kanan atas adalah akun prodi.</li><li>Hapus semua isi di sana, tempel kode, lalu simpan.</li><li>Pilih <b>Deploy</b> (Terapkan), <b>New deployment</b> (Deployment baru), lalu jenis <b>Web app</b> (Aplikasi web).</li><li>Isi <b>Execute as: Me</b> dan <b>Who has access: Anyone</b>.</li><li>Tekan Deploy, izinkan akses, lalu salin alamat yang berakhiran <b>/exec</b>.</li><li>Tempel di bawah ini, lalu tekan Simpan dan periksa.</li></ol>
+ <div class="row"><button class="btn p" data-a="kKode">Salin kode</button></div><label class="fld" style="margin-top:12px">Alamat Web app<input id="kUrl" placeholder="https://script.google.com/…/exec" value="${esc(D.kirim?.url)}" autocomplete="off"></label><div class="row" style="margin-top:10px"><button class="btn p" data-a="kSimpanUrl">Simpan dan periksa</button><button class="btn" data-a="kAtur">Tutup</button>${D.kirim?.url?'<button class="btn" data-a="kPutus">Putuskan</button>':""}</div><p class="mut" style="margin-top:10px">"Anyone" diperlukan agar aplikasi bisa memanggilnya. Tanpa kunci rahasia dari aplikasi ini, permintaan orang lain ditolak.</p></div>`;
+const bagianWa=l=>{const ada=l.filter(bisaWa),q=K.wa;if(q){const a=D.mhs.find(x=>x.n==q.l[q.i]);return`<div class="box"><p class="mut">${Math.min(q.i,q.l.length)} dari ${q.l.length} sudah dibuka</p><progress max="${q.l.length}" value="${q.i}" style="width:100%;height:18px"></progress>${a?`<h3 style="margin-top:10px">${esc(a.nama)}</h3><p class="mut">${esc(a.hp)}, angkatan ${esc(a.ang)}</p><div class="row" style="margin-top:10px"><a class="btn wa" data-wa="1" href="${wa(a.hp,isikan(q.t,a))}" target="_blank" rel="noopener">Buka WhatsApp</a><button class="btn" data-a="kLewati">Lewati</button><button class="btn" data-a="kWaTutup">Berhenti</button></div><p class="mut" style="margin-top:8px">Tekan Kirim di WhatsApp, lalu kembali ke sini untuk nama berikutnya.</p>`:'<h3 style="margin-top:10px">Semua sudah dibuka</h3><p><button class="btn p" data-a="kWaTutup">Selesai</button></p>'}</div>`}
+ return`<div class="row" style="margin-top:14px"><button class="btn wa" data-a="kWa">Kirim satu per satu (${ada.length})</button><button class="btn" data-a="kSalinPesan">Salin pesan untuk grup</button></div>${ada.length>30?'<p class="K" style="margin-top:8px"><b>Penerimanya banyak.</b> Lebih aman tempel pesan di grup angkatan. Mengirim pesan yang sama ke banyak nomor bisa membuat WhatsApp memblokir nomor Anda.</p>':""}
+ <div class="box"><h3>Membuat grup untuk penerima ini</h3><p>Simpan kontaknya ke HP, atau undang mereka lewat email memakai tautan grup di bawah.</p><div class="row" style="margin-top:10px"><button class="btn" data-a="kVcf">Unduh kontak (.vcf)</button><button class="btn" data-a="kNomor">Salin nomor</button></div></div>`};
+const bagianGrup=()=>{const y=[...new Set(D.mhs.map(a=>a.ang))].sort().reverse();return`<details data-c="grup" ${bukaCek.has("grup")?"open":""}><summary>Tautan grup per angkatan (${y.filter(x=>D.grup?.[x]).length} dari ${y.length})</summary><p class="mut">Tempel tautan undangan WhatsApp atau Telegram. Dipakai untuk {grup} di pesan.</p><div class="two" style="margin-top:10px">${y.map(x=>`<label class="fld">Angkatan ${esc(x)}<input data-gr="${esc(x)}" value="${esc(D.grup?.[x])}" placeholder="https://chat.whatsapp.com/…">${D.grup?.[x]?`<a href="${esc(D.grup[x])}" target="_blank" rel="noopener">Buka grup</a>`:""}</label>`).join("")}</div><p style="margin:12px 0"><button class="btn p" data-a="kGrup">Simpan tautan</button></p></details>`};
+const bagianRiwayat=()=>{const r=D.riwayat||[];return`<details data-c="riw" ${bukaCek.has("riw")?"open":""}><summary>Riwayat (${r.length})</summary>${r.map(x=>`<div style="padding:10px 4px;border-top:1px solid var(--line)"><b>${esc(x.su)}</b><small class="mut" style="display:block;font-size:14px">${esc(x.t)}, ${esc(x.k)}, ${x.ok} ${x.k=="Email"?"terkirim":"dibuka"}${x.gagal?.length?", "+x.gagal.length+" gagal: "+esc(x.gagal.join(", ")):""}</small></div>`).join("")||'<p class="mut" style="padding-bottom:12px">Belum ada pesan yang dikirim.</p>'}</details>`};
+V.kirim=()=>{const l=penerima(),f=saring(),u=[...new Set(D.mhs.map(a=>a.ang))].sort().reverse(),kl=[...new Set(D.mhs.map(a=>a.kls))].sort((a,b)=>pendek(a).localeCompare(pendek(b))),w=[...new Set(D.mhs.map(a=>a.wali||"-"))].sort();
+ return`<h2>Kirim pesan</h2><p class="mut">Pilih penerima, tulis pesan, lalu kirim lewat email atau WhatsApp.</p>
+ <h2>1. Penerima</h2><div class="row" style="margin-top:8px">${chip("cara","kel","Per kelompok",K.cara=="kel")}${chip("cara","pil","Pilih orangnya",K.cara=="pil")}</div>
+ ${K.cara=="kel"?`<div class="box"><b>Status</b><div class="row" style="margin:6px 0 14px">${[["aktif","Aktif"],["non","Tidak aktif"],["semua","Semua"]].map(x=>chip("st",x[0],x[1],K.st==x[0])).join("")}</div><b>Angkatan</b><div class="row" style="margin:6px 0 14px">${chip("ang","","Semua",!K.ang.size)}${u.map(x=>chip("ang",x,x,K.ang.has(x))).join("")}</div><b>Kelas</b><div class="row" style="margin:6px 0 14px">${chip("kls","","Semua",!K.kls.size)}${kl.map(x=>chip("kls",x,x||"Tanpa kelas",K.kls.has(x))).join("")}</div><label class="fld">Dosen wali<select id="kWali"><option value="">Semua dosen wali</option>${w.map(x=>`<option value="${esc(x)}" ${x==K.wali?"selected":""}>${esc(x=="-"?"Belum ada dosen wali":x)}</option>`).join("")}</select></label></div>`
+ :`<div class="box"><label class="fld">Cari nama atau NIM<input id="kCari" type="search" value="${esc(K.cari)}" autocomplete="off"></label><div id="kHasil">${hasilCari()}</div></div>`}
+ <p style="margin-top:14px" id="kJum">${jumlah()}</p>${K.cara=="kel"?`<details data-c="kdaf" ${bukaCek.has("kdaf")?"open":""}><summary>Lihat nama atau keluarkan sebagian</summary><div class="daf">${f.map(a=>centang(a,!K.kec.has(a.n))).join("")}</div></details>`:""}
+ <h2>2. Pesan</h2><div class="row" style="margin:8px 0 12px">${Object.keys(TPL).map(k=>`<button class="btn" data-kj="tpl" data-kv="${k}">${TPL[k][0]}</button>`).join("")}</div>
+ <label class="fld">Judul email<input id="kSu" value="${esc(K.su)}" maxlength="200"></label><label class="fld" style="margin-top:10px">Isi pesan<textarea id="kIsi" rows="10">${esc(K.isi)}</textarea></label><p class="mut" style="margin-top:6px">Terisi otomatis untuk tiap orang: {nama} {nim} {angkatan} {kelas} {dosenwali} {status} {grup}</p><div class="box" id="kContoh">${contohPesan()}</div>
+ <h2>3. Kirim lewat</h2><div class="row" style="margin-top:8px">${chip("kanal","email","Email prodi",K.kanal=="email")}${chip("kanal","wa","WhatsApp",K.kanal=="wa")}</div>${K.kanal=="email"?bagianEmail(l):bagianWa(l)}
+ <div style="margin-top:24px">${bagianGrup()}${bagianRiwayat()}</div><p style="margin-top:14px"><a class="btn" href="#kontak">Buka daftar kontak</a></p>`};
+// Kode yang dipasang di Google Apps Script milik si@widyatama.ac.id. Hanya sidik kunci yang ditanam, bukan kuncinya.
+const hex=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,"0")).join("");
+const kodeGs=async()=>{D.kirim=D.kirim||{};if(!D.kirim.kunci){D.kirim.kunci=[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,"0")).join("");simpan()}
+ return`// Pengirim email Prodi Sistem Informasi, dipanggil dari Dashboard Kaprodi SI.
+const SIDIK = "${await hex(D.kirim.kunci)}";
+const NAMA = "Prodi Sistem Informasi Widyatama";
+
+function balas(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+function sidik(t) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t), Utilities.Charset.UTF_8)
+    .map(b => ("0" + (b & 255).toString(16)).slice(-2)).join("");
+}
+function doGet() {
+  return ContentService.createTextOutput("Pengirim email Prodi SI aktif.");
+}
+function doPost(e) {
+  const gembok = LockService.getScriptLock();
+  try {
+    const d = JSON.parse(e.postData.contents);
+    if (sidik(d.kunci) !== SIDIK) return balas({ galat: "Kunci tidak cocok. Pasang ulang kode dari aplikasi." });
+    const dari = Session.getEffectiveUser().getEmail();
+    if (d.periksa) return balas({ dari: dari, sisa: MailApp.getRemainingDailyQuota() });
+    if (d.contoh) {
+      MailApp.sendEmail({ to: dari, subject: "[Contoh] " + d.contoh.su, body: d.contoh.isi, name: NAMA });
+      return balas({ dari: dari });
+    }
+    gembok.waitLock(30000);
+    const ingat = CacheService.getScriptCache(), hasil = [];
+    let sisa = MailApp.getRemainingDailyQuota();
+    for (const p of d.surat.slice(0, 20)) {
+      const tanda = d.id + ":" + p.n, jml = p.ke.split(",").length;
+      if (ingat.get(tanda)) { hasil.push({ n: p.n, ok: true }); continue; } // sudah terkirim, jangan dobel
+      if (sisa < jml) { return balas({ hasil: hasil, galat: "Jatah kirim hari ini habis. Lanjutkan besok." }); }
+      try {
+        MailApp.sendEmail({ to: p.ke, subject: p.su, body: p.isi, name: NAMA });
+        ingat.put(tanda, "1", 21600);
+        sisa -= jml;
+        hasil.push({ n: p.n, ok: true });
+      } catch (x) {
+        hasil.push({ n: p.n, ok: false });
+      }
+    }
+    return balas({ hasil: hasil, sisa: sisa });
+  } catch (x) {
+    return balas({ galat: "Pengirim bermasalah: " + x.message });
+  } finally {
+    gembok.releaseLock();
+  }
+}
+`};
+const panggil=async o=>{const r=await fetch(D.kirim.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({kunci:D.kirim.kunci,...o}),credentials:"omit",referrerPolicy:"no-referrer"});return JSON.parse(await r.text())};
+const catat=(su,k,ok,gagal=[])=>{D.riwayat=[{t:new Date().toLocaleString("id-ID",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}),su,k,ok,gagal},...(D.riwayat||[])].slice(0,100);simpan()};
+const segar=()=>{if(kini=="kirim"&&!$("#cari").value.trim())gambar()};
+const jalankan=async()=>{const j=K.jalan;j.henti="";segar();
+ while(!j.henti){const jadi=new Set([...j.ok,...j.gagal.map(x=>x.n)]),p=j.semua.filter(x=>!jadi.has(x.n)).slice(0,8);if(!p.length)break;dispatchEvent(new Event("keydown")); // cegah kunci otomatis saat mengirim
+  try{const r=await panggil({id:j.id,surat:p.map(({n,ke,su,isi})=>({n,ke,su,isi}))});for(const h of r.hasil||[]){const x=p.find(x=>x.n==h.n);if(x)h.ok?j.ok.push(x.n):j.gagal.push(x)}if(r.galat)j.henti=r.galat;else if(!r.hasil?.length)j.henti="Pengirim tidak menjawab dengan benar."}catch(e){j.henti="Koneksi terputus. Yang sudah terkirim tidak akan dikirim dua kali jika dilanjutkan hari ini."}segar()}
+ if(!j.henti){j.selesai=true;j.dicatat||catat(j.su,"Email",j.ok.length,j.gagal.map(x=>x.nama))}else toast("Pengiriman berhenti");segar()};
+addEventListener("beforeunload",e=>{if(K.jalan&&!K.jalan.selesai&&!K.jalan.henti)e.preventDefault()});
+const siap=f=>{const l=penerima().filter(K.kanal=="email"?a=>mail(a).length:bisaWa),h=halang(l);if(h)return toast(h);if(contoh&&K.kanal=="email")return toast("Ini data contoh, jadi tidak dikirim.");f(l)};
+const samaSemua=(t,l)=>{let g="";const x=t.replace(RE,(m,k)=>{const s=new Set(l.map(ISIAN[k]));if(s.size==1)return[...s][0];if(k=="nama")return"teman-teman";g=m;return m});return g?(toast(g+" berbeda untuk tiap orang. Hapus dulu, atau pilih satu kelompok saja."),null):x};
+const AK={
+ kYakin(){siap(()=>{K.yakin=true;gambar()})},kBatal(){K.yakin=false;gambar()},
+ kKirim(){siap(l=>{K.yakin=false;K.jalan={id:crypto.randomUUID(),su:K.su,semua:l.map(a=>({n:a.n,nama:namaRapi(a.nama),ke:mail(a).join(","),su:isikan(K.su,a),isi:isikan(K.isi,a)})),ok:[],gagal:[],henti:""};jalankan()})},
+ kLanjut(){jalankan()},kTutup(){const j=K.jalan;if(!j.selesai&&j.ok.length)catat(j.su+" (belum selesai)","Email",j.ok.length,j.gagal.map(x=>x.nama));K.jalan=null;gambar()},
+ kTes(){siap(async l=>{toast("Mengirim contoh…");try{const r=await panggil({contoh:{su:isikan(K.su,l[0]),isi:isikan(K.isi,l[0])}});toast(r.galat||"Contoh terkirim ke "+r.dari)}catch(e){toast("Pengirim email tidak bisa dihubungi")}})},
+ kAtur(){K.atur=!K.atur;gambar();$("#atur")?.scrollIntoView({block:"start"})},
+ async kKode(){if(contoh)return toast("Masukkan data dulu.");await salin(await kodeGs(),"Kode sudah disalin")},
+ async kSimpanUrl(){const u=$("#kUrl").value.trim();if(!/^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+\/|macros\/)s\/[\w-]+\/exec$/.test(u))return toast("Alamat harus dari script.google.com dan berakhiran /exec");if(!D.kirim?.kunci)return toast("Tekan Salin kode dulu, lalu pasang kodenya.");const lama=D.kirim.url;D.kirim.url=u;toast("Memeriksa…");
+  try{const r=await panggil({periksa:1});if(r.galat)throw r.galat;if(r.dari!="si@widyatama.ac.id")throw"Kode terpasang di akun "+(r.dari||"lain")+". Pasang di akun si@widyatama.ac.id.";simpan();K.atur=false;gambar();toast(`Siap. Pengirim ${r.dari}, sisa jatah hari ini ${r.sisa} alamat`)}catch(e){D.kirim.url=lama;toast(typeof e=="string"?e:"Belum bisa dihubungi. Pastikan akses diisi Anyone. Bila pilihan itu tidak ada, hubungi admin email kampus.")}},
+ kPutus(){D.kirim=null;simpan();gambar();toast("Pengirim email diputuskan. Hapus juga deployment di script.google.com.")},
+ kBcc(){const l=penerima().flatMap(mail);l.length?salin([...new Set(l)].join(", "),l.length+" alamat disalin. Tempel di kolom Bcc"):toast("Pilih penerima dulu.")},
+ kGmail(){siap(l=>{const s=samaSemua(K.su,l),t=s!=null&&samaSemua(K.isi,l);if(s==null||t==null)return;open(`https://mail.google.com/mail/?authuser=si@widyatama.ac.id&view=cm&fs=1&su=${encodeURIComponent(s)}&body=${encodeURIComponent(t)}`,"_blank","noopener")})},
+ kWa(){siap(l=>{K.wa={l:l.map(a=>a.n),i:0,ok:0,t:K.isi,su:K.su||"Pesan WhatsApp"};gambar()})},kLewati(){K.wa.i++;gambar()},kWaTutup(){if(K.wa.ok)catat(K.wa.su,"WhatsApp",K.wa.ok);K.wa=null;gambar()},
+ kSalinPesan(){siap(l=>{const t=samaSemua(K.isi,l);if(t!=null)salin(t)})},
+ kVcf(){const l=penerima().filter(a=>a.hp);l.length?unduh("kontak-penerima-si.vcf",bVcf(l),"text/vcard"):toast("Tidak ada nomor HP.")},
+ kNomor(){const l=penerima().filter(bisaWa);l.length?salin(l.map(a=>a.hp).join("\n"),l.length+" nomor disalin"):toast("Tidak ada nomor WhatsApp.")},
+ kGrup(){const g={};for(const i of document.querySelectorAll("[data-gr]")){const v=i.value.trim();if(!v)continue;if(!/^https:\/\/(chat\.whatsapp\.com|whatsapp\.com|t\.me)\/\S+$/.test(v))return toast("Tautan angkatan "+i.dataset.gr+" bukan tautan WhatsApp atau Telegram");g[i.dataset.gr]=v}D.grup=g;simpan();gambar();toast("Tautan grup tersimpan")},
+ kSatu(d){K.cara="pil";K.pil=new Set([d.x]);K.cari="";K.yakin=false;$("#dlg").close();location.hash="kirim";rute()}};
+const pilihK=(j,v)=>{K.yakin=false;if(j=="tpl"){K.su=TPL[v][1];K.isi=TPL[v][2]}else if(j=="ang"||j=="kls"){v?(K[j].has(v)?K[j].delete(v):K[j].add(v)):K[j].clear();K.kec.clear()}else{K[j]=v;if(j=="st")K.kec.clear()}gambar()};
+document.addEventListener("click",e=>{const w=e.target.closest("[data-wa]");if(w){K.wa.i++;K.wa.ok++;setTimeout(gambar,300)}});
+document.addEventListener("input",e=>{const t=e.target;if(t.id=="kSu")K.su=t.value;else if(t.id=="kIsi")K.isi=t.value;else if(t.id=="kCari"){K.cari=t.value;$("#kHasil").innerHTML=hasilCari();return}else return;if(K.yakin){K.yakin=false;const s=t.selectionStart;gambar();const b=$("#"+t.id);b.focus();b.setSelectionRange(s,s)}else $("#kContoh").innerHTML=contohPesan()});
+document.addEventListener("change",e=>{const t=e.target,n=t.dataset?.ck;if(t.id=="kWali"){K.wali=t.value;K.kec.clear();K.yakin=false;gambar()}if(n){K.yakin=false;if(K.cara=="kel")t.checked?K.kec.delete(n):K.kec.add(n);else t.checked?K.pil.add(n):K.pil.delete(n);const y=$(".daf")?.scrollTop;gambar();if(y)$(".daf").scrollTop=y;document.querySelector(`[data-ck="${n}"]`)?.focus({preventScroll:true})}});
 // ---------- kejadian ----------
-document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.kj)return pilihK(d.kj,d.kv);if(AK[d.a])return AK[d.a](d);
  if(d.n)return buka(d.n);if(d.f){fP=d.f;batas=40;return gambar()}if(d.g){gB=d.g;gV="";return gambar()}if("v"in d){if(kini!="mahasiswa"){location.hash="mahasiswa";gB="ang";setTimeout(()=>{gV=d.v;gambar()},60)}else{gV=d.v;batas=40;gambar();scrollTo(0,0)}return}if(d.m||d.k){mode=d.m||d.k;if(kini=="menu"){gambar();scrollTo(0,0)}else location.hash="menu";return}if(d.r){peran=d.r;return gambar()}
  const A={kunci(){location.reload()},cek(){const a=D.mhs.find(a=>a.n==d.x);a.cek={...a.cek,[d.y2]:1};simpan();gambar();toast("Ditandai beres")},lagi(){batas+=40;gambar()},buka(){$("#berkas").click()},tutup(){$("#dlg").close()},salin(){salin(pesan(D.mhs.find(a=>a.n==d.x)))},hariini(){$("#f-hubungi").value=hari()},simpan(){const a=D.mhs.find(a=>a.n==d.x);for(const k of["ay","ayh","ib","ibh","wl","wlh","hp","hubungi","cat"]){const v=$("#f-"+k).value.trim();a[k]=/^(ayh|ibh|wlh|hp)$/.test(k)?tel(v)||v:v}simpan();$("#dlg").close();gambar();toast("Tersimpan")},
  gcsv(){unduh(`kontak-si${fA&&"-"+fA}-google.csv`,bCsv(pil()),"text/csv")},vcf(){unduh(`kontak-si${fA&&"-"+fA}.vcf`,bVcf(pil()),"text/vcard")},cadang(){SEC.tutup(JSON.stringify(D)).then(t=>unduh("cadangan-dashboard-si.kaprodi",t,"application/octet-stream"))},
