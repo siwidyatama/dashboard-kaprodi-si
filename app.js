@@ -316,7 +316,7 @@ addEventListener("beforeunload",e=>{if(K.jalan&&!K.jalan.selesai&&!K.jalan.henti
 const cekVersi=async()=>{if(!D.kirim?.url||D.kirim.versi>=3)return;try{const r=await panggil({periksa:1});if(r.versi>(D.kirim.versi||1)){D.kirim.versi=r.versi;simpan();segar()}}catch(e){}};
 const pakaiL=()=>K.isi.includes("{rencana}")&&D.kirim?.versi>=2,pakaiT=()=>pakaiL()&&D.kirim.versi>=3;
 // Pengirim versi 3 menerima PDF jadi, sehingga lampirannya bisa ditandatangani di sini
-const dgnTte=async f=>{if(!pakaiT())return f();const m=await mintaTte();if(m)f()};const lampU=async a=>pakaiT()?lampPdf(a):lampS(a);
+const dgnTte=async f=>{if(K.isi.includes("{rencana}"))await cekVersi();if(!pakaiT())return f();const m=await mintaTte();if(m)f()};const lampU=async a=>pakaiT()?lampPdf(a):lampS(a);
 const siap=f=>{const l=penerima().filter(K.kanal=="email"?a=>mail(a).length:siapHp),h=halang(l);if(h)return toast(h);if(contoh&&K.kanal=="email")return toast("Ini data contoh, jadi tidak dikirim.");f(l)};
 const samaSemua=(t,l)=>{let g="";const x=t.replace(RE,(m,k)=>{const s=new Set(l.map(ISIAN[k]));if(s.size==1)return[...s][0];if(k=="nama")return l.every(a=>a.staf)?"Bapak/Ibu dosen dan staf":l.some(a=>a.staf)?"Bapak/Ibu dan rekan-rekan mahasiswa":"teman-teman";g=m;return m});return g?(toast(g+" berbeda untuk tiap orang. Hapus dulu, atau pilih satu kelompok saja."),null):x};
 // Tiga konfirmasi sebelum pesan apa pun dikirim. Tombol lanjut aktif setelah jeda agar tidak terlewat karena klik ganda.
