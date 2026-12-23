@@ -76,12 +76,14 @@ const pilAng=()=>`<select id="ang" aria-label="Angkatan"><option value="">Semua 
 const grup=(k,l)=>{const x=l.filter(isNon).length;return`<button class="g" data-v="${esc(k)}" style="${gB!="ang"?"grid-template-columns:minmax(0,1fr) 34% 104px":""}"><span>${esc(k)}</span><span class="bar"><i style="width:${(l.length-x)/l.length*100}%"></i><i style="width:${x/l.length*100}%"></i></span><small>${l.length-x} aktif, ${x} tidak</small></button>`};
 const angkatan=()=>{const o=gB;gB="ang";const h=[...new Set(D.mhs.map(a=>a.ang))].sort().reverse().map(y=>grup(y,D.mhs.filter(a=>a.ang==y))).join("");gB=o;return h};
 const daftar5=()=>`<div class="list">${urut(D.mhs).slice(0,5).map(kartu).join("")}</div><p style="margin-top:12px"><a class="btn" href="#prioritas-semua">Lihat semua prioritas</a></p>`;
-const NAV=[["beranda","home","Beranda"],["prioritas","alert","Prioritas"],["mahasiswa","users","Mahasiswa"],["kirim","chat","Kirim"],["obe","target","OBE"],["menu","tree","Menu"]];
+// Layar lebar: menu di kiri dan Kontak ikut tampil. HP: menu di bawah.
+const LEBAR=matchMedia("(min-width:768px)");
+const NAV=[["beranda","home","Beranda"],["prioritas","alert","Prioritas"],["mahasiswa","users","Mahasiswa"],["kirim","chat","Kirim"],["kontak","phone","Kontak"],["obe","target","OBE"],["menu","tree","Menu"]];
 let kini="beranda";
 const gambar=()=>{const q=$("#cari").value.trim().toLowerCase();
  $("#sub").textContent=contoh?"Menampilkan data contoh":`${D.mhs.length} mahasiswa, periode ${D.periode}, data ${D.tgl}`;
  $("#notice").innerHTML=`<div class="w row"><span>${contoh?"<b>Ini data contoh.</b> Tekan Masukkan data, lalu pilih berkas .kaprodi.":"Data terenkripsi. Perubahan tersimpan di perangkat ini."}</span><span class="row"><button class="btn p" data-a="buka">Masukkan data</button>${contoh?"":`<button class="btn" data-a="cadang">Simpan cadangan</button><button class="btn" data-a="hapus">Buang perubahan</button>`}<button class="btn" data-a="kunci">Keluar</button></span></div>`;
- $("#nav").innerHTML=NAV.map(n=>`<a href="#${n[0]}" ${(n[0]==kini||n[0]=="kirim"&&kini=="kontak")?'aria-current="page"':""}>${ic(n[1])}${n[2]}</a>`).join("");
+ $("#nav").innerHTML=NAV.map(n=>`<a href="#${n[0]}" ${n[0]=="kontak"?'class="luas"':""} ${(n[0]==kini||n[0]=="kirim"&&kini=="kontak"&&!LEBAR.matches)?'aria-current="page"':""}>${ic(n[1])}${n[2]}</a>`).join("");
  if(q){const w=q.split(/\s+/),ok=t=>w.every(x=>t.toLowerCase().includes(x));const a=D.mhs.filter(a=>ok(a.nama+" "+a.n+" "+a.wali+" "+a.ang+" "+a.st+" "+a.mk.join(" "))),m=MENU.filter(m=>ok(m.n+" "+m.g+" "+m.d+" "+m.k));$("#app").innerHTML=`<h2>Menu (${m.length})</h2>${m.slice(0,12).map(menuRow).join("")||'<p class="mut">Tidak ada menu yang cocok.</p>'}<h2>Mahasiswa (${a.length})</h2>${daftar(a)}`}
  else $("#app").innerHTML=V[kini]()};
 const rute=()=>{const [v,f]=location.hash.slice(1).split("-");kini=V[v]?v:"beranda";if(f&&FIL[f])fP=f;gV="";batas=40;$("#cari").value="";gambar();scrollTo(0,0)};
@@ -292,5 +294,5 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  hapus(){if(d.y)SEC.simpan(null).then(()=>location.reload());else{b.dataset.y=1;b.textContent="Sentuh lagi untuk membuang"}}};A[d.a]?.()});
 document.addEventListener("toggle",e=>{const k=e.target.dataset?.c;if(k)e.target.open?bukaCek.add(k):bukaCek.delete(k)},true);
 document.addEventListener("change",e=>{if(e.target.id=="ang"){fA=e.target.value;gambar()}if(e.target.id=="berkas"){const f=[...e.target.files];e.target.value="";impor(f)}});
-$("#cari").addEventListener("input",()=>{batas=40;gambar()});addEventListener("hashchange",rute);rute();
+$("#cari").addEventListener("input",()=>{batas=40;gambar()});addEventListener("hashchange",rute);LEBAR.addEventListener("change",()=>{for(const a of document.querySelectorAll("#nav a"))a.toggleAttribute("aria-current",0);const k=kini=="kontak"&&!LEBAR.matches?"kirim":kini;$(`#nav a[href="#${k}"]`)?.setAttribute("aria-current","page")});rute();
 }
