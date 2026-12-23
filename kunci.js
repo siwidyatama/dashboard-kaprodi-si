@@ -3,6 +3,8 @@
 // Kunci = Argon2id(email + kata sandi + kode aktivasi 256-bit), dipecah dengan HKDF-SHA-512. Data diacak dengan AES-256-GCM.
 // Kode aktivasi tidak ada di repositori ini, jadi kata sandi tidak bisa ditebak dari berkas publik.
 {
+// Halaman masuk tidak boleh ditempel di situs lain, supaya tidak dipakai mengelabui pengguna.
+if(self!==top){document.body.textContent="Buka aplikasi ini langsung di siwidyatama.github.io/dashboard-kaprodi-si";throw Error("bingkai")}
 const $=s=>document.querySelector(s),TOKO="kaprodi-si-aman",PERANGKAT="kaprodi-si-perangkat",te=new TextEncoder(),td=new TextDecoder();
 const b64=u=>{let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)},un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const baca=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
@@ -37,15 +39,17 @@ let gagal=0;
 $("#fm").addEventListener("submit",async e=>{e.preventDefault();const p=$("#pesan"),b=$("#go");b.disabled=true;p.className="mut";p.textContent="Memeriksa…";await new Promise(r=>setTimeout(r,60));
  try{const email=$("#user").value.trim().toLowerCase(),id=await hx(email),kE=PERANGKAT+"-"+id.slice(0,12),isi=$("#kotak").hidden?"":bersih($("#kode").value),kode=isi||baca(kE)||baca(PERANGKAT)||"";
   const induk=await indukK(email,$("#pass").value.normalize("NFKC"),kode);
-  const h=new Uint8Array(await turun(induk,"cek"));let beda=0,U,kelola=null,kunci,berkas="data.enc",tok,kirim=null;un(SANDI.h).forEach((x,i)=>beda|=x^h[i]);
+  const h=new Uint8Array(await turun(induk,"cek"));let beda=0,sisa=0,U,kelola=null,kunci,berkas="data.enc",tok,kirim=null;un(SANDI.h).forEach((x,i)=>beda|=x^h[i]);
   if(!beda){kelola=JSON.parse(await lepas(await aes(induk,"data"),await(await fetch("kelola.enc"+VER,{cache:"no-cache"})).text()));kunci=kelola.kf;tok=kelola.tok;U={id:"admin",email,nama:"Dr. R.A.E. Virgana Targa Sapanji",role:"ADMIN"}}
   else{tok=await token(induk);const r=SANDI.s?await panggil({a:"masuk",id,t:tok,alat:ALAT}):{};
    if(r.env1){const uk=await imp(un(JSON.parse(await lepas(await aes(induk,"bungkus"),r.env1)).uk)),P=JSON.parse(await lepas(uk,r.env2));kunci=P.k;berkas=P.berkas;kirim=P.kirim||null;U={id,email,nama:P.nama,role:P.role,wali:P.wali};beda=0;const aw=TOKO+"-"+id.slice(0,12);toko=aw+"-"+(await hx(berkas)).slice(0,6);try{for(const k of Object.keys(localStorage))if(k.startsWith(aw)&&!k.startsWith(toko))localStorage.removeItem(k)}catch(e){}}
    else if(r.galat=="mati"){p.className="K";p.textContent="Maaf, aplikasi sedang maintenance. Silakan kembali lagi nanti. Terima kasih.";b.disabled=false;return}
    else if(r.galat=="perangkat"){p.className="R";p.textContent="Akun ini sudah dipakai di 2 perangkat, jadi perangkat ini belum bisa masuk. Minta ADMIN mengizinkan perangkat baru.";b.disabled=false;return}
-   else if(r.galat&&r.galat!="salah")throw 0}
-  if(beda){gagal++;if(!baca(kE)||gagal>2){$("#kotak").hidden=false;$("#ganti").hidden=!baca(kE)}for(let i=Math.min(60,2**gagal);i;i--){p.className="R";p.textContent=`Email, kata sandi, atau kode aktivasi salah. Coba lagi dalam ${i} detik.`;await new Promise(r=>setTimeout(r,1000))}
-   p.textContent="Email, kata sandi, atau kode aktivasi salah."+(baca(kE)?"":" Di perangkat baru, buka dulu tautan aktivasi Anda.");b.disabled=false;return}
+   else if(r.galat=="blok"){p.className="R";p.textContent=`Ada aktivitas mencurigakan dari komputer, HP, atau laptop ini, yaitu terlalu banyak percobaan masuk yang gagal. Demi keamanan data mahasiswa, perangkat ini kami blokir sementara selama ${r.jam} jam, sampai ${new Date(r.sampai).toLocaleString("id-ID",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}. Jika ini Anda sendiri, hubungi si@widyatama.ac.id agar dibuka lebih cepat.`;b.disabled=false;return}
+   else if(r.galat&&r.galat!="salah")throw 0
+   sisa=r.sisa||0}
+  if(beda){gagal++;if(!baca(kE)||gagal>2){$("#kotak").hidden=false;$("#ganti").hidden=!baca(kE)}for(let i=Math.min(60,2**gagal);i;i--){p.className="R";p.textContent=`Email, kata sandi, atau kode aktivasi salah.${sisa?` Sisa ${sisa} percobaan sebelum perangkat ini diblokir 8 jam.`:""} Coba lagi dalam ${i} detik.`;await new Promise(r=>setTimeout(r,1000))}
+   p.textContent="Email, kata sandi, atau kode aktivasi salah."+(sisa?` Sisa ${sisa} percobaan sebelum perangkat ini diblokir 8 jam.`:"")+(baca(kE)?"":" Di perangkat baru, buka dulu tautan aktivasi Anda.");b.disabled=false;return}
   taruh(kE,kode);
   $("#pass").value="";kL=await aes(induk,"lokal");
   const awal=JSON.parse(await lepas(await imp(un(kunci)),await(await fetch(berkas+VER,{cache:"no-cache"})).text()));let data=null;const s=baca(toko);if(s)try{data=JSON.parse(await buka(s))}catch(e){}

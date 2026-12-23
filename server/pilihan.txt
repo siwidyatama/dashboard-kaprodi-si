@@ -44,7 +44,15 @@ function buka_(e, t) {
   }
   return JSON.parse(Utilities.newBlob(h).getDataAsString("UTF-8"));
 }
-function cari_(t) { if (!/^[\w-]{22}$/.test(String(t || ""))) return null; const i = sidik_(t); return semua_().find(x => x.id === i) || null; }
+// Daftar tautan yang ada, disimpan sebentar supaya tautan asal-asalan ditolak tanpa membuka lembar kerja.
+function kenal_(l) {
+  const C = CacheService.getScriptCache(), baca = () => { const o = {}; semua_().forEach(x => o[x.id.slice(0, 16)] = 1); C.put("kt", JSON.stringify(o), 1800); return o; };
+  let t = C.get("kt"), o = t ? JSON.parse(t) : baca();
+  if (l.some(i => !o[i.slice(0, 16)]) && t && !C.get("kt2")) { C.put("kt2", "1", 30); o = baca(); }
+  return l.filter(i => o[i.slice(0, 16)]);
+}
+function lupa_() { SpreadsheetApp.flush(); CacheService.getScriptCache().remove("kt"); }
+function cari_(t) { if (!/^[\w-]{22}$/.test(String(t || ""))) return null; const i = sidik_(t); return kenal_([i]).length ? semua_().find(x => x.id === i) || null : null; }
 // Alasan pilihan belum atau tidak bisa diisi lagi. Kosong berarti boleh.
 function tutup_(u, A) {
   if (u.sem !== A.sem) return "Tautan ini untuk semester lain.";
@@ -94,7 +102,12 @@ function simpanPilihan_(t, p, c, hal) {
     return { ok: 1, p: P, c: C, bukti: bukti };
   } finally { try { L.releaseLock(); } catch (x) {} }
 }
-function kirimPilihan(t, p, c) { return simpanPilihan_(t, p, c, 1); }
+function kirimPilihan(t, p, c) {
+  const C = CacheService.getScriptCache(), k = "s:" + sidik_(t).slice(0, 24), n = (+C.get(k) || 0) + 1;
+  if (n > 30) return { galat: "Terlalu sering dikirim. Coba lagi satu jam lagi." };
+  C.put(k, String(n), 3600);
+  return simpanPilihan_(t, p, c, 1);
+}
 // Lembar Rekap untuk dibaca langsung di Google Spreadsheet. Hanya jumlah, tanpa nama.
 function rekap_(A) {
   const S = semua_().filter(x => x.uji !== "1" && x.sem === A.sem), n = (f, k) => S.filter(x => daftar_(x[f]).indexOf(k) >= 0).length;
@@ -108,10 +121,14 @@ function doPost(e) {
   const j = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
   const L = LockService.getScriptLock();
   try {
-    const p = JSON.parse(e.postData.contents), A = atur_();
+    const isi = e && e.postData ? e.postData.contents : "";
+    if (typeof isi != "string" || !isi || isi.length > 600000) return j({ galat: "Permintaan tidak dikenal." });
+    const p = JSON.parse(isi), A = atur_();
     // Kode mahasiswa hanya diketahui dashboard dan tidak bisa ditebak, jadi hasil hanya terbaca oleh yang memilikinya.
     if (p.a === "hasil") {
-      const I = {}; (Array.isArray(p.l) ? p.l : []).slice(0, 1000).forEach(x => I[x] = 1);
+      const I = {}, K = kenal_((Array.isArray(p.l) ? p.l : []).slice(0, 1000).map(String));
+      if (!K.length) return j({ ok: 1, atur: { sem: A.sem, buka: A.buka, batas: A.batas, min: A.min }, rekap: {}, isi: [0, 0], l: [] });
+      K.forEach(x => I[x] = 1);
       const S = semua_(), r = {}, N = S.filter(x => x.uji !== "1" && x.sem === A.sem);
       if (S.some(x => I[x.id] === 1 && x.uji !== "1")) N.forEach(x => ["pilih", "cadangan"].forEach((f, i) => daftar_(x[f]).forEach(k => { r[k] = r[k] || [0, 0]; r[k][i]++; })));
       return j({ ok: 1, atur: { sem: A.sem, buka: A.buka, batas: A.batas, min: A.min }, rekap: r, isi: [N.filter(x => x.pilih).length, N.length], l: S.filter(x => I[x.id] === 1).map(x => ({ i: x.id, s: x.sem, o: daftar_(x.opsi), n: +x.min, m: +x.maks, p: daftar_(x.pilih), c: daftar_(x.cadangan), w: x.waktu, k: +x.kali || 0 })) });
@@ -133,11 +150,13 @@ function doPost(e) {
         l.push({ ...y, id: x.id, sem: p.sem, uji: x.uji ? "1" : "", opsi: x.opsi.join(" "), saran: x.saran.join(" "), min: x.min, maks: x.maks, e: x.e, pilih: sah ? y.pilih : "", cadangan: sah ? y.cadangan : "", waktu: sah ? y.waktu : "", kali: y.kali || "" });
       });
       tulis_(l);
+      lupa_();
       return j({ ok: 1, n: l.length });
     }
     if (p.a === "hapusUji") {
       const s = buku_().getSheetByName("Pilihan"), l = semua_().filter(x => x.uji === "1").reverse();
       l.forEach(x => s.deleteRow(x.baris));
+      lupa_();
       return j({ ok: 1, n: l.length });
     }
     return j({ galat: "Perintah tidak dikenal." });
