@@ -40,6 +40,7 @@ $("#fm").addEventListener("submit",async e=>{e.preventDefault();const p=$("#pesa
   if(!beda){kelola=JSON.parse(await lepas(await aes(induk,"data"),await(await fetch("kelola.enc"+VER,{cache:"no-cache"})).text()));kunci=kelola.kf;tok=kelola.tok;U={id:"admin",email,nama:"Dr. R.A.E. Virgana Targa Sapanji",role:"ADMIN"}}
   else{tok=await token(induk);const r=SANDI.s?await panggil({a:"masuk",id,t:tok,alat:ALAT}):{};
    if(r.env1){const uk=await imp(un(JSON.parse(await lepas(await aes(induk,"bungkus"),r.env1)).uk)),P=JSON.parse(await lepas(uk,r.env2));kunci=P.k;berkas=P.berkas;kirim=P.kirim||null;U={id,email,nama:P.nama,role:P.role,wali:P.wali};beda=0;const aw=TOKO+"-"+id.slice(0,12);toko=aw+"-"+(await hx(berkas)).slice(0,6);try{for(const k of Object.keys(localStorage))if(k.startsWith(aw)&&!k.startsWith(toko))localStorage.removeItem(k)}catch(e){}}
+   else if(r.galat=="mati"){p.className="K";p.textContent="Maaf, aplikasi sedang maintenance. Silakan kembali lagi nanti. Terima kasih.";b.disabled=false;return}
    else if(r.galat=="perangkat"){p.className="R";p.textContent="Akun ini sudah aktif di perangkat lain. Satu akun hanya berlaku untuk 1 perangkat. Minta ADMIN mengizinkan perangkat baru.";b.disabled=false;return}
    else if(r.galat&&r.galat!="salah")throw 0}
   if(beda){gagal++;if(!baca(kE)||gagal>2){$("#kotak").hidden=false;$("#ganti").hidden=!baca(kE)}for(let i=Math.min(60,2**gagal);i;i--){p.className="R";p.textContent=`Email, kata sandi, atau kode aktivasi salah. Coba lagi dalam ${i} detik.`;await new Promise(r=>setTimeout(r,1000))}
