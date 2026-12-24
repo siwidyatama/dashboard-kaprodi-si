@@ -7,3 +7,4 @@
 *.zip
 RAHASIA*
 AKTIVASI*
+!wilayah/*.json
