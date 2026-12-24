@@ -133,11 +133,11 @@ function doPost(e) {
     // Kode mahasiswa hanya diketahui dashboard dan tidak bisa ditebak, jadi hasil hanya terbaca oleh yang memilikinya.
     if (p.a === "hasil") {
       const I = {}, K = kenal_((Array.isArray(p.l) ? p.l : []).slice(0, 1000).map(String));
-      if (!K.length) return j({ ok: 1, atur: { sem: A.sem, buka: A.buka, batas: A.batas, min: A.min }, rekap: {}, isi: [0, 0], l: [] });
+      if (!K.length) return j({ ok: 1, v: 4, atur: { sem: A.sem, buka: A.buka, batas: A.batas, min: A.min }, rekap: {}, isi: [0, 0], l: [] });
       K.forEach(x => I[x] = 1);
       const S = semua_(), r = {}, rl = {}, N = S.filter(x => x.uji !== "1" && x.sem === A.sem);
       if (S.some(x => I[x.id] === 1 && x.uji !== "1")) N.forEach(x => { if (x.lintas) rl[x.lintas] = (rl[x.lintas] || 0) + 1; ["pilih", "cadangan"].forEach((f, i) => daftar_(x[f]).forEach(k => { r[k] = r[k] || [0, 0]; r[k][i]++; })); });
-      return j({ ok: 1, atur: { sem: A.sem, buka: A.buka, batas: A.batas, min: A.min }, rekap: r, lintas: rl, isi: [N.filter(x => x.waktu).length, N.length], l: S.filter(x => I[x.id] === 1).map(x => ({ i: x.id, s: x.sem, o: daftar_(x.opsi), n: +x.min, m: +x.maks, p: daftar_(x.pilih), c: daftar_(x.cadangan), w: x.waktu, k: +x.kali || 0, l: x.lin === "1" ? 1 : 0, x: x.lintas })) });
+      return j({ ok: 1, v: 4, atur: { sem: A.sem, buka: A.buka, batas: A.batas, min: A.min }, rekap: r, lintas: rl, isi: [N.filter(x => x.waktu).length, N.length], l: S.filter(x => I[x.id] === 1).map(x => ({ i: x.id, s: x.sem, o: daftar_(x.opsi), n: +x.min, m: +x.maks, p: daftar_(x.pilih), c: daftar_(x.cadangan), w: x.waktu, k: +x.kali || 0, l: x.lin === "1" ? 1 : 0, x: x.lintas })) });
     }
     if (typeof p.t != "string" || sidik_(p.t) !== ADMIN) return j({ galat: "Hanya ADMIN yang boleh melakukan ini." });
     if (p.a === "jawab") return j({ ok: 1, l: (p.l || []).slice(0, 50).map(x => { const u = cari_(x.t); return u && u.uji === "1" ? simpanPilihan_(x.t, x.p, x.c, 0, x.x) : { galat: "Hanya untuk data uji." }; }) });
