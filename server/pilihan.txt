@@ -2,7 +2,7 @@
 // Nama dan email mahasiswa disimpan teracak. Kuncinya hanya ada di tautan pribadi mahasiswa, jadi lembar ini tidak memuat nama atau NIM.
 // Fungsi yang namanya diakhiri garis bawah tidak bisa dipanggil dari halaman web.
 const ADMIN = "@@ADMIN@@";
-const KOLOM = ["id", "sem", "uji", "opsi", "saran", "min", "maks", "e", "pilih", "cadangan", "waktu", "kali"];
+const KOLOM = ["id", "sem", "uji", "opsi", "saran", "min", "maks", "e", "pilih", "cadangan", "waktu", "kali", "lin", "lintas"];
 
 function buku_() {
   const P = PropertiesService.getScriptProperties(), i = P.getProperty("buku");
@@ -67,7 +67,7 @@ function tanggal_(t) {
 }
 const batas_ = A => A.batas ? tanggal_(A.batas) + " pukul 23.59 WIB" : "";
 // Menyimpan pilihan. Semua aturan diperiksa lagi di sini, bukan hanya di halaman.
-function simpanPilihan_(t, p, c, hal) {
+function simpanPilihan_(t, p, c, hal, li) {
   const L = LockService.getScriptLock();
   try { L.waitLock(20000); } catch (x) { return { galat: "Sedang ramai. Tunggu sebentar, lalu kirim lagi." }; }
   try {
@@ -79,8 +79,11 @@ function simpanPilihan_(t, p, c, hal) {
     const P = rapi(p), C = rapi(c).filter(k => P.indexOf(k) < 0).slice(0, 2), n = P.reduce((s, k) => s + A.mk[k][1], 0);
     if (n < +u.min || n > +u.maks) return { galat: "Jumlah SKS belum sesuai. Pilihan Anda " + n + " SKS." };
     if (!C.length && O.length > P.length) return { galat: "Pilih dulu satu mata kuliah cadangan." };
-    const sama = u.pilih === P.join(" ") && u.cadangan === C.join(" ");
-    u.pilih = P.join(" "); u.cadangan = C.join(" "); u.waktu = new Date().toISOString(); u.kali = String((+u.kali || 0) + 1);
+    // Lintas prodi: tepat satu dari daftar yang ditawarkan
+    const lp = A.lp || {}, X = u.lin === "1" && Object.keys(lp).length ? String(li || "") : "";
+    if (u.lin === "1" && Object.keys(lp).length && !Object.prototype.hasOwnProperty.call(lp, X)) return { galat: "Pilih dulu satu mata kuliah lintas prodi." };
+    const sama = !!u.waktu && u.pilih === P.join(" ") && u.cadangan === C.join(" ") && u.lintas === X;
+    u.pilih = P.join(" "); u.cadangan = C.join(" "); u.lintas = X; u.waktu = new Date().toISOString(); u.kali = String((+u.kali || 0) + 1);
     tulis_([u]);
     if (u.uji !== "1") rekap_(A);
     // Bukti dikirim setiap kali pilihan berubah, berikut tautan untuk mengubahnya lagi. Bukti dari halaman uji hanya ke email prodi.
@@ -91,28 +94,31 @@ function simpanPilihan_(t, p, c, hal) {
       if (ke) {
         MailApp.sendEmail({ to: ke, name: "Prodi Sistem Informasi Universitas Widyatama", subject: (uji ? "UJI: " : "") + "Bukti pilihan mata kuliah pilihan " + A.sem,
           body: "Halo " + x.n + ",\n\n" + (+u.kali > 1 ? "Perubahan pilihan Anda sudah kami terima. Yang berlaku adalah pilihan di email ini." : "Pilihan Anda sudah kami terima.")
-            + "\n\nPILIHAN UTAMA, " + n + " SKS\n" + tulis(P) + (C.length ? "\n\nCADANGAN\n" + tulis(C) : "")
+            + (P.length ? "\n\nPILIHAN UTAMA, " + n + " SKS\n" + tulis(P) : "") + (C.length ? "\n\nCADANGAN\n" + tulis(C) : "")
+            + (X ? "\n\nLINTAS PRODI, " + lp[X][1] + " SKS\n1. " + lp[X][0] + " (" + lp[X][2] + ")" : "")
             + "\n\nINGIN MENGUBAH PILIHAN?\n" + (A.url ? "Buka tautan pribadi Anda:\n" + A.url + "?t=" + t : "Buka lagi tautan pribadi di email undangan dari prodi.")
             + (A.batas ? "\nBisa diubah sampai " + batas_(A) + ". Setelah itu pilihan Anda terkunci." : "")
-            + "\n\nMata kuliah dibuka jika peminatnya minimal " + A.min + " orang. Ini peminatan, belum menjadi KRS."
+            + (P.length ? "\n\nMata kuliah pilihan dibuka jika peminatnya minimal " + A.min + " orang." : "\n") + (X ? " Kelas lintas prodi mengikuti prodi penyelenggaranya." : "") + " Ini peminatan, belum menjadi KRS."
             + "\n\nTautan ini khusus untuk Anda, jadi mohon tidak diteruskan. Jika bukan Anda yang mengisi, segera balas email ini.\n\nProdi Sistem Informasi\nUniversitas Widyatama" });
         bukti = 1;
       }
     } catch (x) {}
-    return { ok: 1, p: P, c: C, bukti: bukti };
+    return { ok: 1, p: P, c: C, x: X, bukti: bukti };
   } finally { try { L.releaseLock(); } catch (x) {} }
 }
-function kirimPilihan(t, p, c) {
+function kirimPilihan(t, p, c, li) {
   const C = CacheService.getScriptCache(), k = "s:" + sidik_(t).slice(0, 24), n = (+C.get(k) || 0) + 1;
   if (n > 30) return { galat: "Terlalu sering dikirim. Coba lagi satu jam lagi." };
   C.put(k, String(n), 3600);
-  return simpanPilihan_(t, p, c, 1);
+  return simpanPilihan_(t, p, c, 1, li);
 }
 // Lembar Rekap untuk dibaca langsung di Google Spreadsheet. Hanya jumlah, tanpa nama.
 function rekap_(A) {
   const S = semua_().filter(x => x.uji !== "1" && x.sem === A.sem), n = (f, k) => S.filter(x => daftar_(x[f]).indexOf(k) >= 0).length;
   const r = Object.keys(A.mk || {}).map(k => [k, A.mk[k][0], A.mk[k][1], n("pilih", k), n("cadangan", k)]).sort((a, b) => b[3] - a[3]).map(x => x.concat(A.mk[x[0]][2] ? "Tetap dibuka, juga mata kuliah wajib" : x[3] >= A.min ? "Bisa dibuka" : "Kurang " + (A.min - x[3])));
-  const isi = [["Peminatan " + A.sem, "", "", "", "", ""], ["Sudah mengisi " + S.filter(x => x.pilih).length + " dari " + S.length + " mahasiswa", "", "", "", "", ""], ["Kode", "Mata kuliah", "SKS", "Peminat", "Cadangan", "Keterangan (minimal " + A.min + ")"]].concat(r);
+  const isi = [["Peminatan " + A.sem, "", "", "", "", ""], ["Sudah mengisi " + S.filter(x => x.waktu).length + " dari " + S.length + " mahasiswa", "", "", "", "", ""], ["Kode", "Mata kuliah", "SKS", "Peminat", "Cadangan", "Keterangan (minimal " + A.min + ")"]].concat(r);
+  if (Object.keys(A.lp || {}).length) isi.push(["", "", "", "", "", ""], ["Kode", "Mata kuliah lintas prodi", "SKS", "Peminat", "", "Prodi penyelenggara"]);
+  Object.keys(A.lp || {}).map(k => [k, A.lp[k][0], A.lp[k][1], S.filter(x => x.lintas === k).length, "", A.lp[k][2]]).sort((a, b) => b[3] - a[3]).forEach(x => isi.push(x));
   const s = buku_().getSheetByName("Rekap");
   s.clearContents();
   s.getRange(1, 1, isi.length, 6).setValues(isi);
@@ -129,15 +135,15 @@ function doPost(e) {
       const I = {}, K = kenal_((Array.isArray(p.l) ? p.l : []).slice(0, 1000).map(String));
       if (!K.length) return j({ ok: 1, atur: { sem: A.sem, buka: A.buka, batas: A.batas, min: A.min }, rekap: {}, isi: [0, 0], l: [] });
       K.forEach(x => I[x] = 1);
-      const S = semua_(), r = {}, N = S.filter(x => x.uji !== "1" && x.sem === A.sem);
-      if (S.some(x => I[x.id] === 1 && x.uji !== "1")) N.forEach(x => ["pilih", "cadangan"].forEach((f, i) => daftar_(x[f]).forEach(k => { r[k] = r[k] || [0, 0]; r[k][i]++; })));
-      return j({ ok: 1, atur: { sem: A.sem, buka: A.buka, batas: A.batas, min: A.min }, rekap: r, isi: [N.filter(x => x.pilih).length, N.length], l: S.filter(x => I[x.id] === 1).map(x => ({ i: x.id, s: x.sem, o: daftar_(x.opsi), n: +x.min, m: +x.maks, p: daftar_(x.pilih), c: daftar_(x.cadangan), w: x.waktu, k: +x.kali || 0 })) });
+      const S = semua_(), r = {}, rl = {}, N = S.filter(x => x.uji !== "1" && x.sem === A.sem);
+      if (S.some(x => I[x.id] === 1 && x.uji !== "1")) N.forEach(x => { if (x.lintas) rl[x.lintas] = (rl[x.lintas] || 0) + 1; ["pilih", "cadangan"].forEach((f, i) => daftar_(x[f]).forEach(k => { r[k] = r[k] || [0, 0]; r[k][i]++; })); });
+      return j({ ok: 1, atur: { sem: A.sem, buka: A.buka, batas: A.batas, min: A.min }, rekap: r, lintas: rl, isi: [N.filter(x => x.waktu).length, N.length], l: S.filter(x => I[x.id] === 1).map(x => ({ i: x.id, s: x.sem, o: daftar_(x.opsi), n: +x.min, m: +x.maks, p: daftar_(x.pilih), c: daftar_(x.cadangan), w: x.waktu, k: +x.kali || 0, l: x.lin === "1" ? 1 : 0, x: x.lintas })) });
     }
     if (typeof p.t != "string" || sidik_(p.t) !== ADMIN) return j({ galat: "Hanya ADMIN yang boleh melakukan ini." });
-    if (p.a === "jawab") return j({ ok: 1, l: (p.l || []).slice(0, 50).map(x => { const u = cari_(x.t); return u && u.uji === "1" ? simpanPilihan_(x.t, x.p, x.c) : { galat: "Hanya untuk data uji." }; }) });
+    if (p.a === "jawab") return j({ ok: 1, l: (p.l || []).slice(0, 50).map(x => { const u = cari_(x.t); return u && u.uji === "1" ? simpanPilihan_(x.t, x.p, x.c, 0, x.x) : { galat: "Hanya untuk data uji." }; }) });
     L.waitLock(20000);
     if (p.a === "atur") {
-      const B = { sem: String(p.sem), buka: p.buka ? 1 : 0, batas: /^\d{4}-\d\d-\d\d$/.test(p.batas) ? p.batas : "", min: Math.max(1, +p.min || 10), mk: p.mk, url: /^https:\/\/script\.google\.com\/[\w.\/-]+\/exec$/.test(p.url) ? p.url : "" };
+      const B = { sem: String(p.sem), buka: p.buka ? 1 : 0, batas: /^\d{4}-\d\d-\d\d$/.test(p.batas) ? p.batas : "", min: Math.max(1, +p.min || 10), mk: p.mk, lp: p.lp || {}, url: /^https:\/\/script\.google\.com\/[\w.\/-]+\/exec$/.test(p.url) ? p.url : "" };
       PropertiesService.getScriptProperties().setProperty("atur", JSON.stringify(B));
       rekap_(B);
       return j({ ok: 1 });
@@ -146,10 +152,11 @@ function doPost(e) {
       const S = semua_(), l = [];
       (p.l || []).slice(0, 100).forEach(x => {
         if (!/^[0-9a-f]{64}$/.test(x.id) || !Array.isArray(x.opsi)) return;
-        const y = S.find(z => z.id === x.id) || {}, sah = y.pilih && daftar_(y.pilih).every(k => x.opsi.indexOf(k) >= 0);
-        l.push({ ...y, id: x.id, sem: p.sem, uji: x.uji ? "1" : "", opsi: x.opsi.join(" "), saran: x.saran.join(" "), min: x.min, maks: x.maks, e: x.e, pilih: sah ? y.pilih : "", cadangan: sah ? y.cadangan : "", waktu: sah ? y.waktu : "", kali: y.kali || "" });
+        const y = S.find(z => z.id === x.id) || {}, sah = y.waktu && daftar_(y.pilih).every(k => x.opsi.indexOf(k) >= 0);
+        l.push({ ...y, id: x.id, sem: p.sem, uji: x.uji ? "1" : "", opsi: x.opsi.join(" "), saran: x.saran.join(" "), min: x.min, maks: x.maks, e: x.e, pilih: sah ? y.pilih : "", cadangan: sah ? y.cadangan : "", waktu: sah ? y.waktu : "", kali: y.kali || "", lin: x.lin ? "1" : "", lintas: sah && x.lin ? y.lintas : "" });
       });
       tulis_(l);
+      buku_().getSheetByName("Pilihan").getRange(1, 1, 1, KOLOM.length).setNumberFormat("@").setValues([KOLOM]);
       lupa_();
       return j({ ok: 1, n: l.length });
     }
@@ -171,7 +178,8 @@ function doGet(e) {
     const u = cari_(t);
     if (u) {
       const x = buka_(u.e, t), S = daftar_(u.saran);
-      D = { t: t, nama: x.n, uji: u.uji === "1", sem: A.sem, tutup: tutup_(u, A), batas: batas_(A), syarat: A.min, min: +u.min, maks: +u.maks, p: daftar_(u.pilih), c: daftar_(u.cadangan),
+      D = { t: t, nama: x.n, uji: u.uji === "1", sem: A.sem, tutup: tutup_(u, A), batas: batas_(A), syarat: A.min, min: +u.min, maks: +u.maks, p: daftar_(u.pilih), c: daftar_(u.cadangan), sudah: !!u.waktu, x: u.lintas,
+        lp: u.lin === "1" ? Object.keys(A.lp || {}).map(k => ({ k: k, n: A.lp[k][0], s: A.lp[k][1], g: A.lp[k][2] })) : [],
         mk: daftar_(u.opsi).map(k => ({ k: k, n: A.mk[k][0], s: A.mk[k][1], r: S.indexOf(k) >= 0 ? 1 : 0, d: (x.d || {})[k] || "" })) };
     } else if (t) D = { galat: "Tautan tidak dikenal atau terpotong. Buka lagi dari email prodi." };
   } catch (x) { D = { galat: "Halaman sedang sibuk. Muat ulang sebentar lagi." }; }
@@ -191,20 +199,20 @@ select{width:100%;font:inherit;min-height:48px;border:2px solid #b9c6d4;border-r
 ol{margin:6px 0 10px;padding-left:22px}a{color:#0b4a86}
 </style></head><body><main id="m"></main><script>
 const D=@@DATA@@,$=q=>document.querySelector(q),es=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),kop='<header>Program Studi Sistem Informasi<span>Universitas Widyatama</span></header>',mk=k=>D.mk.find(x=>x.k===k),rg=()=>D.min===D.maks?D.min+" SKS":D.min+" sampai "+D.maks+" SKS",dft=l=>"<ol>"+l.map(k=>"<li>"+es(mk(k).n)+", "+mk(k).s+" SKS</li>").join("")+"</ol>";
-let P=new Set(D.p||[]),C=[...(D.c||[])],sibuk=0;
+const lx=k=>D.lp.find(x=>x.k===k),perluX=()=>D.lp.length&&!lx(X);let P=new Set(D.p||[]),C=[...(D.c||[])],X=D.x||"",sibuk=0;
 const uji=()=>D.uji?'<div class="w"><p><b>Ini halaman uji.</b> Pilihan di sini tidak dihitung sebagai pilihan mahasiswa.</p></div>':"",jml=()=>[...P].reduce((s,k)=>s+mk(k).s,0);
-function selesai(bukti){$("#m").innerHTML=kop+"<h1>Pilihan Anda sudah tersimpan</h1>"+uji()+'<div class="o"><p><b>Pilihan utama, '+jml()+" SKS</b></p>"+dft([...P])+(C.length?"<p><b>Cadangan</b></p>"+dft(C):"")+"</div>"+(bukti?'<p style="margin-top:14px">'+(D.uji?"Contoh buktinya kami kirim ke email prodi.":"Buktinya kami kirim ke email Anda, beserta tautan untuk mengubahnya.")+'</p>':"")+'<p style="margin-top:14px">Mata kuliah dibuka jika peminatnya minimal '+D.syarat+" orang. Hasil akhirnya diumumkan prodi. Ini peminatan, belum menjadi KRS.</p>"+(D.tutup?'<p><b>'+es(D.tutup)+"</b></p>":(D.batas?"<p>Pilihan masih bisa diubah sampai "+es(D.batas)+".</p>":"")+'<button class="s" id="u">Ubah pilihan</button>');if($("#u"))$("#u").onclick=isi;scrollTo(0,0)}
-function isi(){$("#m").innerHTML=kop+"<h1>Halo, "+es(D.nama)+"</h1>"+uji()+"<p>Pilih mata kuliah pilihan untuk semester "+es(D.sem)+". Anda perlu <b>"+rg()+"</b>.</p>"+(D.batas?"<p>Paling lambat <b>"+es(D.batas)+"</b>.</p>":"")+'<div class="w"><p><b>Mata kuliah dibuka jika peminatnya minimal '+D.syarat+' orang.</b> Karena itu, siapkan juga cadangannya.</p></div><h2>Pilihan utama</h2><p class="m">Yang disarankan dipilih dari mata kuliah yang pernah Anda ambil. Anda bebas memilih yang lain.</p>'
+function selesai(bukti){$("#m").innerHTML=kop+"<h1>Pilihan Anda sudah tersimpan</h1>"+uji()+'<div class="o">'+(P.size?"<p><b>Pilihan utama, "+jml()+" SKS</b></p>"+dft([...P]):"")+(C.length?"<p><b>Cadangan</b></p>"+dft(C):"")+(lx(X)?"<p><b>Lintas prodi, "+lx(X).s+" SKS</b></p><ol><li>"+es(lx(X).n)+" ("+es(lx(X).g)+")</li></ol>":"")+"</div>"+(perluX()?'<div class="w"><p><b>Mata kuliah lintas prodi belum dipilih'+(X?", karena yang Anda pilih tidak lagi ditawarkan":"")+".</b> Tekan Ubah pilihan untuk memilihnya.</p></div>":"")+(bukti?'<p style="margin-top:14px">'+(D.uji?"Contoh buktinya kami kirim ke email prodi.":"Buktinya kami kirim ke email Anda, beserta tautan untuk mengubahnya.")+'</p>':"")+'<p style="margin-top:14px">'+(P.size?"Mata kuliah pilihan dibuka jika peminatnya minimal "+D.syarat+" orang. ":"")+(lx(X)?"Kelas lintas prodi mengikuti prodi penyelenggaranya. ":"")+"Hasil akhirnya diumumkan prodi. Ini peminatan, belum menjadi KRS.</p>"+(D.tutup?'<p><b>'+es(D.tutup)+"</b></p>":(D.batas?"<p>Pilihan masih bisa diubah sampai "+es(D.batas)+".</p>":"")+'<button class="s" id="u">Ubah pilihan</button>');if($("#u"))$("#u").onclick=isi;scrollTo(0,0)}
+function isi(){$("#m").innerHTML=kop+"<h1>Halo, "+es(D.nama)+"</h1>"+uji()+"<p>Pilih mata kuliah untuk semester "+es(D.sem)+". Anda perlu:</p><ul>"+(D.mk.length?"<li><b>"+rg()+"</b> mata kuliah pilihan</li>":"")+(D.lp.length?"<li><b>1 mata kuliah lintas prodi</b>, "+D.lp[0].s+" SKS</li>":"")+"</ul>"+(D.batas?"<p>Paling lambat <b>"+es(D.batas)+"</b>.</p>":"")+(D.mk.length?'<div class="w"><p><b>Mata kuliah pilihan dibuka jika peminatnya minimal '+D.syarat+' orang.</b> Karena itu, siapkan juga cadangannya.</p></div><h2>Pilihan utama</h2><p class="m">Yang disarankan dipilih dari mata kuliah yang pernah Anda ambil. Anda bebas memilih yang lain.</p>'
 +D.mk.map(x=>'<label class="k"><input type="checkbox" value="'+es(x.k)+'"'+(P.has(x.k)?" checked":"")+"><span><b>"+es(x.n)+"</b><small>"+x.s+" SKS"+(x.d?". Dekat dengan "+es(x.d):"")+"</small>"+(x.r?'<span class="t">Disarankan</span>':"")+"</span></label>").join("")
-+'<h2>Cadangan</h2><p class="m">Dipakai jika mata kuliah pilihan utama tidak jadi dibuka.</p><div id="c"></div><div id="g" role="alert"></div><p class="m" style="margin-top:18px">Ini peminatan, belum menjadi KRS. Bicarakan juga dengan dosen wali Anda.</p></main><div class="b"><div><span id="j" aria-live="polite"></span><button id="k">Kirim</button></div></div>';
-document.querySelectorAll(".k input").forEach(i=>i.onchange=()=>{i.checked?P.add(i.value):P.delete(i.value);C=C.filter(k=>!P.has(k));hitung()});$("#k").onclick=kirim;hitung();scrollTo(0,0)}
++'<h2>Cadangan</h2><p class="m">Dipakai jika mata kuliah pilihan utama tidak jadi dibuka.</p>':"")+'<div id="c"></div>'+(D.lp.length?'<h2>Lintas prodi</h2><p class="m">Wajib pilih satu mata kuliah dari prodi lain. Kelasnya mengikuti prodi penyelenggara.</p><label class="f">Mata kuliah lintas prodi<select id="x"><option value="">Pilih satu mata kuliah</option>'+[...new Set(D.lp.map(x=>x.g))].map(g=>'<optgroup label="'+es(g)+'">'+D.lp.filter(x=>x.g===g).map(x=>'<option value="'+es(x.k)+'"'+(x.k===X?" selected":"")+">"+es(x.n)+"</option>").join("")+"</optgroup>").join("")+"</select></label>":"")+'<div id="g" role="alert"></div><p class="m" style="margin-top:18px">Ini peminatan, belum menjadi KRS. Bicarakan juga dengan dosen wali Anda.</p></main><div class="b"><div><span id="j" aria-live="polite"></span><button id="k">Kirim</button></div></div>';
+document.querySelectorAll(".k input").forEach(i=>i.onchange=()=>{i.checked?P.add(i.value):P.delete(i.value);C=C.filter(k=>!P.has(k));hitung()});if($("#x"))$("#x").onchange=()=>{X=$("#x").value;hitung()};$("#k").onclick=kirim;hitung();scrollTo(0,0)}
 function hitung(){$("#g").innerHTML="";const n=jml(),sisa=D.mk.filter(x=>!P.has(x.k));document.querySelectorAll(".k input").forEach(i=>i.disabled=!i.checked&&n+mk(i.value).s>D.maks);
-$("#j").innerHTML="<b>"+n+" SKS</b><br>"+(n<D.min?"kurang "+(D.min-n)+" SKS lagi":"sudah cukup");
+$("#j").innerHTML=(D.mk.length?"<b>"+n+" SKS pilihan</b><br>"+(n<D.min?"kurang "+(D.min-n)+" SKS lagi":"sudah cukup"):"<b>Lintas prodi</b>")+(D.lp.length?(D.mk.length?", lintas prodi ":"<br>")+(lx(X)?"sudah dipilih":"belum dipilih"):"");if(!D.mk.length)return;
 $("#c").innerHTML=!sisa.length?"<p>Semua mata kuliah sudah Anda pilih.</p>":[0,1].slice(0,sisa.length).map(i=>'<label class="f">Cadangan '+(i+1)+(i?" (boleh kosong)":"")+'<select data-i="'+i+'"><option value="">Pilih mata kuliah</option>'+sisa.filter(x=>x.k===C[i]||C.indexOf(x.k)<0).map(x=>'<option value="'+es(x.k)+'"'+(C[i]===x.k?" selected":"")+">"+es(x.n)+", "+x.s+" SKS</option>").join("")+"</select></label>").join("");
 document.querySelectorAll("#c select").forEach(s=>s.onchange=()=>{C[+s.dataset.i]=s.value;C=C.filter(Boolean);hitung()})}
 function salah(t){$("#g").innerHTML='<div class="e">'+es(t)+"</div>";$("#g").scrollIntoView({block:"center"})}
-function kirim(){if(sibuk)return;const n=jml();if(n<D.min)return salah("Pilihan Anda baru "+n+" SKS. Tambah "+(D.min-n)+" SKS lagi.");if(!C.length&&D.mk.length>P.size)return salah("Pilih dulu satu mata kuliah cadangan.");sibuk=1;const b=$("#k");b.disabled=true;b.textContent="Mengirim…";$("#g").innerHTML="";
-const batal=t=>{sibuk=0;b.disabled=false;b.textContent="Kirim";salah(t)};google.script.run.withSuccessHandler(r=>{sibuk=0;if(!r||!r.ok)return batal(r&&r.galat||"Belum tersimpan. Coba lagi.");P=new Set(r.p);C=r.c;selesai(r.bukti)}).withFailureHandler(()=>batal("Belum tersimpan. Periksa internet Anda, lalu kirim lagi.")).kirimPilihan(D.t,[...P],C)}
+function kirim(){if(sibuk)return;const n=jml();if(n<D.min)return salah("Pilihan Anda baru "+n+" SKS. Tambah "+(D.min-n)+" SKS lagi.");if(!C.length&&D.mk.length>P.size)return salah("Pilih dulu satu mata kuliah cadangan.");if(perluX())return salah("Pilih dulu satu mata kuliah lintas prodi.");sibuk=1;const b=$("#k");b.disabled=true;b.textContent="Mengirim…";$("#g").innerHTML="";
+const batal=t=>{sibuk=0;b.disabled=false;b.textContent="Kirim";salah(t)};google.script.run.withSuccessHandler(r=>{sibuk=0;if(!r||!r.ok)return batal(r&&r.galat||"Belum tersimpan. Coba lagi.");P=new Set(r.p);C=r.c;X=r.x||"";selesai(r.bukti)}).withFailureHandler(()=>batal("Belum tersimpan. Periksa internet Anda, lalu kirim lagi.")).kirimPilihan(D.t,[...P],C,X)}
 if(D.galat)$("#m").innerHTML=kop+"<h1>Tautan belum bisa dibuka</h1><p>"+es(D.galat)+'</p><p>Butuh bantuan? Tulis ke <a href="mailto:si@widyatama.ac.id">si@widyatama.ac.id</a>.</p>';
-else if(P.size)selesai(0);else if(D.tutup)$("#m").innerHTML=kop+"<h1>Halo, "+es(D.nama)+"</h1><p>"+es(D.tutup)+'</p><p>Butuh bantuan? Tulis ke <a href="mailto:si@widyatama.ac.id">si@widyatama.ac.id</a>.</p>';else isi();
+else if(D.sudah)selesai(0);else if(D.tutup)$("#m").innerHTML=kop+"<h1>Halo, "+es(D.nama)+"</h1><p>"+es(D.tutup)+'</p><p>Butuh bantuan? Tulis ke <a href="mailto:si@widyatama.ac.id">si@widyatama.ac.id</a>.</p>';else isi();
 </script></body></html>`;
